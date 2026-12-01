@@ -231,15 +231,16 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
       <div class="ctl"><label for="f-clann">Clan scan: coins per run</label><input id="f-clann" type="number" value="8" min="1" max="40"></div>
       <div class="ctl"><label for="f-clanmode">Who counts as a clan member</label>
         <select id="f-clanmode">
-          <option value="roster">My roster only (cheapest)</option>
-          <option value="lookup" selected>Roster + look up top holders</option>
+          <option value="roster" selected>Roster only (cheapest, recommended)</option>
+          <option value="lookup">Roster + pay to look up unknown holders</option>
         </select></div>
       <div class="ctl"><label for="f-clanlook">Holders to look up per coin</label><input id="f-clanlook" type="number" value="8" min="0" max="40"></div>
       <div class="ctl"><label for="f-clanrpm">Requests per minute</label><input id="f-clanrpm" type="number" value="18" min="1" max="600"></div>
       </div>
-      <div class="ctl" style="grid-column:1/-1"><label for="f-roster">Clan roster (one clan per line: clan name: handle, handle, …)</label>
+      <div class="ctl" style="grid-column:1/-1"><div class="clanbar" style="margin-bottom:10px"><button class="btn primary" id="b-auto" type="button">Auto-build roster</button><span id="auto-msg"></span></div>
+        <label for="f-roster">Extra names, optional (one clan per line: clan name: handle, handle, …)</label>
         <textarea id="f-roster" class="roster" spellcheck="false" placeholder="chubbicorns: Chubbi230, monkotbe, Dtrain22, Geoffrey, woody&#10;Fantom Troupe: handle1, handle2"></textarea></div>
-      <p>Copy member names from a top clan's Members tab in FOMO. Roster names cost nothing to check. Looking up an unknown holder's clan costs 2,500 credits the first time, then it's saved for 7 days. Entry prices cost 250 credits per clan member.</p>
+      <p><b>Auto-build roster</b> pulls the top FOMO traders from the 7-day and 30-day leaderboards and collects the clans of the people who follow them (about 250 credits per trader). It refreshes itself weekly when you run a Clan scan. You never have to type names, but you can add extras in the box. Roster names cost nothing to check. Looking up an unknown holder's clan costs 2,500 credits the first time, then it's saved for 7 days. Entry prices cost 250 credits per clan member.</p>
       <div class="clanbar"><button class="btn primary" id="b-clan" type="button">Clan scan</button><span id="clan-msg">Checks the top-scoring coins under the max mcap.</span><span id="clan-cred"></span></div>
     </div>
   </details>
@@ -286,7 +287,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01 (Clan Check)</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01b (Auto roster)</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -604,7 +605,7 @@ async function loadRug(addr){
 
 /* ---------- clan check (fomoapi.io, unofficial FOMO data API) ---------- */
 const FA="https://api.fomoapi.io",SOL_NET="1399811149";
-const COST={holders:250,user:2500,positions:250};
+const COST={holders:250,user:2500,positions:250,leaderboard:250,followers:250};
 let clanRes=new Map(Object.entries(store.get("clanres",{})));
 let clanCache=store.get("clancache",{});           // handle(lower) -> {c:clanName|null, ts}
 let clanBusy=false,lastReq=0;
@@ -620,7 +621,7 @@ function credits(add){
   $("clan-cred").textContent="≈"+c.used.toLocaleString()+" credits used this month (estimate)";return c.used;
 }
 function roster(){
-  const map={};
+  const map=Object.assign({},(store.get("autoroster",{map:{}}).map)||{});
   ($("f-roster").value||"").split(/\n/).forEach(line=>{const i=line.indexOf(":");if(i<1)return;const clan=line.slice(0,i).trim();
     line.slice(i+1).split(/[,\s]+/).map(h=>h.replace(/^@/,"").trim().toLowerCase()).filter(Boolean).forEach(h=>{map[h]=clan})});
   return map;
@@ -724,6 +725,7 @@ async function clanScan(){
   if(clanBusy)return;
   if(!fkey()){toast("Add your fomoapi.io key under <b>Clan Check</b> first.");$("clanset").open=true;$("f-fkey").focus();return}
   clanBusy=true;$("b-clan").textContent="Scanning clans…";
+  {const a=store.get("autoroster",null);if(!a||Date.now()-a.ts>AUTO_TTL){$("clan-msg").textContent="Building the clan roster first…";await autoRoster(true)}}
   const max=num($("f-clanmax").value)||1e6,n=Math.max(1,num($("f-clann").value)||8);
   const list=passing().filter(t=>t.mcap>0&&t.mcap<=max&&t.stage!=="Dumping").sort((a,b)=>b.score-a.score)
     .filter(t=>{const r=clanRes.get(t.addr);return !r||r.err||Date.now()-r.ts>RES_TTL}).slice(0,n);
@@ -739,6 +741,52 @@ async function clanScan(){
   green.forEach(t=>{toast("<b>"+esc(t.sym)+"</b> is clan-backed: "+esc(rate(clanRes.get(t.addr)).txt)+" · mcap "+money(t.mcap));try{if(window.Notification&&Notification.permission==="granted")new Notification("Meme Radar clan signal: "+t.sym,{body:rate(clanRes.get(t.addr)).txt+" · mcap "+money(t.mcap)})}catch(e){}});
   if(green.length)beep();
   clanBusy=false;$("b-clan").textContent="Clan scan";
+}
+
+const AUTO_TTL=7*864e5;
+const clanName=c=>!c?null:typeof c==="string"?c:(c.name||c.clanName||c.tag||null);
+const handleOf=r=>r?String(r.handle||r.userHandle||r.username||(r.user&&(r.user.handle||r.user.userHandle))||"").replace(/^@/,""):"";
+function autoInfo(){
+  const a=store.get("autoroster",null);
+  if(!a||!a.map){$("auto-msg").textContent="Not built yet. Tap to build it (about 4,000 credits, then weekly).";return}
+  const clans=new Set(Object.values(a.map));
+  $("auto-msg").textContent=Object.keys(a.map).length+" traders in "+clans.size+" clans · built "+new Date(a.ts).toLocaleDateString()+(a.note?" · "+a.note:"");
+}
+async function autoRoster(quiet){
+  if(!fkey()){if(!quiet){toast("Add your fomoapi.io key under <b>Clan Check</b> first.");$("f-fkey").focus()}return false}
+  const btn=$("b-auto");btn.disabled=true;btn.textContent="Building…";
+  const map={};let tops=[],rowsSeen=0,sampleKeys="";
+  try{
+    for(const w of ["7d","30d"]){
+      $("auto-msg").textContent="Reading the "+w+" leaderboard…";
+      const j=await fapi("/v2/leaderboard/"+w,"leaderboard");
+      const rows=listOf(j,["leaderboard","traders","users","data","items","results","rows"]);
+      if(rows[0]&&!sampleKeys)sampleKeys=Object.keys(rows[0]).slice(0,12).join(", ");
+      rows.slice(0,8).forEach(r=>{const h=handleOf(r);if(h&&!tops.includes(h))tops.push(h);const c=clanName(r.clan);if(h&&c)map[h.toLowerCase()]=c});
+    }
+    if(!tops.length)throw new Error("The leaderboard came back in a format I didn't expect"+(sampleKeys?" (fields: "+sampleKeys+")":"")+". Send Claude a screenshot of this message.");
+    let i=0;
+    for(const h of tops){
+      i++;$("auto-msg").textContent="Collecting clans from "+h+"'s followers ("+i+"/"+tops.length+")…";
+      const j=await fapi("/v2/users/"+encodeURIComponent(h)+"/followers","followers");
+      const rows=listOf(j,["followers","users","data","items","results","rows"]);
+      rows.forEach(r=>{rowsSeen++;const fh=handleOf(r);const c=clanName(r.clan||(r.user&&r.user.clan));if(fh&&c)map[fh.toLowerCase()]=c});
+    }
+    const n=Object.keys(map).length;
+    const note=n?"":"follower lists had no clan info ("+rowsSeen+" followers checked)";
+    const old=store.get("autoroster",{map:{}});
+    // keep last week's names too, newest clan wins
+    const merged=Object.assign({},n?old.map||{}:old.map||{},map);
+    store.set("autoroster",{ts:Date.now(),map:merged,note});
+    Object.keys(map).forEach(k=>{clanCache[k]={c:map[k],ts:Date.now()}});saveClan();
+    autoInfo();
+    if(!quiet)toast(n?"<b>Roster built:</b> "+n+" traders across "+new Set(Object.values(map)).size+" clans.":"Built, but the follower lists didn't include clan info. Send Claude a screenshot of the Clan Check panel.");
+    return n>0;
+  }catch(e){
+    const m=String(e&&e.message||e);
+    $("auto-msg").textContent=m==="NOKEY"?"Add your key first.":m==="BADKEY"?"fomoapi.io rejected the key.":m==="CREDITS"?"Out of fomoapi.io credits this month.":m;
+    return false;
+  }finally{btn.disabled=false;btn.textContent="Auto-build roster"}
 }
 
 /* ---------- events ---------- */
@@ -777,6 +825,8 @@ $("f-q").addEventListener("input",render);
 $("f-int").addEventListener("change",()=>{store.set("f-int",$("f-int").value);schedule()});
 $("b-scan").addEventListener("click",scan);
 $("b-clan").addEventListener("click",clanScan);
+$("b-auto").addEventListener("click",()=>autoRoster(false));
+autoInfo();
 try{$("f-fkey").value=localStorage.getItem("mr_fomokey")||""}catch(e){}
 $("f-fkey").addEventListener("change",()=>{try{localStorage.setItem("mr_fomokey",$("f-fkey").value.trim())}catch(e){}toast($("f-fkey").value.trim()?"<b>Key saved</b> on this device.":"Key removed.")});
 ["f-clanmax","f-clann","f-clanmode","f-clanlook","f-clanrpm","f-roster"].forEach(id=>$(id).addEventListener("change",()=>store.set(id,$(id).value)));
