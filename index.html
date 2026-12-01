@@ -177,7 +177,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v5 · Dec 1</span></h1>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v6 · Dec 1</span></h1>
       <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
@@ -301,7 +301,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v5 (Dec 1): Track record</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v6 (Dec 1): new-coin acceleration fix</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -426,7 +426,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function evaluate(t){
   const ageMin=t.created?(Date.now()-t.created)/60000:9999;
   const hourlyAvg=t.v6>0?t.v6/Math.min(6,Math.max(1,ageMin/60)):0;
-  const accel=hourlyAvg>0?t.v1/hourlyAvg:(t.v1>0?6:0);
+  // under 1h old, v6 and v1 are the same total, so compare the last 5 min to the average 5 min since launch
+  let accel=hourlyAvg>0?t.v1/hourlyAvg:(t.v1>0?6:0);
+  if(ageMin<60&&t.v1>0&&t.v5>0){const per5=t.v1/Math.max(1,ageMin/5);accel=Math.min(10,t.v5/per5)}
   const bs=t.s1>0?t.b1/t.s1:(t.b1>0?3:0);
   const liqRatio=t.mcap>0?t.liq/t.mcap:0;
   const why=[];let s=0;
@@ -822,7 +824,7 @@ function trRecord(){
   passing().forEach(t=>{
     if(have.has(t.addr)||!t.price||!t.pair||added>=60)return;added++;
     const cr=clanRes.get(t.addr);const cg=cr&&!cr.running&&!cr.err?rate(cr).c||"n":"";
-    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"?1:0,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" ")});
+    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"?1:0,ver:6,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" ")});
   });
   // attach clan ratings that came in within 1h of logging
   trLog.forEach(r=>{if(r.cl)return;const cr=clanRes.get(r.a);if(cr&&!cr.running&&!cr.err&&cr.ts-r.t0<36e5)r.cl=rate(cr).c||"n"});
