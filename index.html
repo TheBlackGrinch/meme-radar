@@ -287,7 +287,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01b (Auto roster)</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01c (Auto roster)</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -311,13 +311,15 @@ const rcCache=new Map();
 
 const SETTINGS=["f-minliq","f-minmc","f-maxmc","f-alert","f-int","f-view","f-trade","f-clanmax","f-clann","f-clanmode","f-clanlook","f-clanrpm","f-roster"];
 SETTINGS.forEach(id=>{const v=store.get(id,null);if(v!=null)$(id).value=v;});
+/* one-time: older versions defaulted to paid clan lookups; switch every device to roster-only */
+if(!store.get("mig_roster1",null)){store.set("f-clanmode","roster");$("f-clanmode").value="roster";store.set("mig_roster1",1)}
 /* A settings link (#s=...) from another device overrides local settings once, then is cleared from the address bar */
 (function applySyncLink(){
   const m=location.hash.match(/^#s=([A-Za-z0-9_-]+)/);if(!m)return;
   try{
     const json=decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/"))));
     const s=JSON.parse(json);
-    SETTINGS.forEach(id=>{if(s[id]!=null){$(id).value=String(s[id]);store.set(id,String(s[id]))}});
+    SETTINGS.forEach(id=>{if(s[id]==null)return;if(id==="f-clanmode"&&!(s.v>=2))return;$(id).value=String(s[id]);store.set(id,String(s[id]))});
     if(Array.isArray(s.watch)){s.watch.filter(a=>typeof a==="string"&&/^[1-9A-HJ-NP-Za-km-z]{32,48}$/.test(a)).forEach(a=>watch.add(a));store.set("watch",[...watch])}
     setTimeout(()=>toast("<b>Settings loaded</b> from your other device."),300);
   }catch(e){setTimeout(()=>toast("That settings link couldn't be read. Copy a fresh one from your other device."),300)}
@@ -809,7 +811,7 @@ $("cards").addEventListener("click",onListClick);
 $("cards").addEventListener("keydown",e=>{const o=e.target.closest(".chead[data-open]");if(o&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openAddr=openAddr===o.dataset.open?null:o.dataset.open;render()}});
 $("f-trade").addEventListener("change",()=>{store.set("f-trade",$("f-trade").value.trim());render();if($("f-trade").value&&!tradeUrl("x"))toast("The trade link needs a web address with {ca} where the coin address goes.")});
 $("b-synclink").addEventListener("click",()=>{
-  const s={watch:[...watch]};SETTINGS.forEach(id=>{s[id]=$(id).value});
+  const s={v:2,watch:[...watch]};SETTINGS.forEach(id=>{s[id]=$(id).value});
   const code=btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const link=location.origin+location.pathname+"#s="+code;
   if(location.protocol==="file:"){$("sync-msg").textContent="Host the page first (see the setup note), then copy the link from the hosted page. A link to a file on this computer won't open on your phone.";}
