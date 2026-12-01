@@ -177,7 +177,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v7 · Dec 1</span></h1>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v8 · Dec 1</span></h1>
       <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
@@ -301,7 +301,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v7 (Dec 1): auto safety check</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v8 (Dec 1): auto safety check, tighter copycat flag</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -818,9 +818,9 @@ async function autoRoster(quiet){
 }
 
 /* ---------- auto safety check (RugCheck + copycat + socials) ---------- */
-let safeRes=new Map(Object.entries(store.get("safe",{})));let safeBusy=false;
+let safeRes=new Map(Object.entries(store.get("safe2",{})));let safeBusy=false;
 const SAFE_TTL=10*6e4;
-function saveSafe(){const o={};[...safeRes.entries()].sort((a,b)=>b[1].ts-a[1].ts).slice(0,300).forEach(([k,v])=>o[k]=v);store.set("safe",o)}
+function saveSafe(){const o={};[...safeRes.entries()].sort((a,b)=>b[1].ts-a[1].ts).slice(0,300).forEach(([k,v])=>o[k]=v);store.set("safe2",o)}
 function analyzeRug(r){
   const tk=r.token||{},supply=num(tk.supply)||1,known=r.knownAccounts||{};
   const poolAccts=new Set();(r.markets||[]).forEach(m=>{poolAccts.add(m.pubkey);if(m.liquidityA)poolAccts.add(m.liquidityA);if(m.liquidityB)poolAccts.add(m.liquidityB);if(m.liquidityAAccount&&m.liquidityAAccount.owner)poolAccts.add(m.liquidityAAccount.owner)});
@@ -844,7 +844,7 @@ async function safetyCheck(t){
     const myStart=Math.min(...mine.map(p=>num(p.pairCreatedAt)).filter(Boolean),t.created||Infinity);
     const sym=(t.sym||"").toLowerCase();
     const twins=pairs.filter(p=>p.baseToken.address!==t.addr&&(p.baseToken.symbol||"").toLowerCase()===sym);
-    const older=twins.filter(p=>num(p.pairCreatedAt)&&num(p.pairCreatedAt)<myStart);
+    const older=twins.filter(p=>num(p.pairCreatedAt)&&num(p.pairCreatedAt)<myStart&&myStart-num(p.pairCreatedAt)<6*36e5); // a fresh clone of a coin launched shortly before
     res.twins=new Set(twins.map(p=>p.baseToken.address)).size;
     res.copycat=older.length>0&&(!soc||older.some(p=>p.info&&(p.info.socials||[]).length));
     res.ok=true;
