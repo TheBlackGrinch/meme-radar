@@ -11,6 +11,10 @@ Rule: only change the score when a group has 30+ graded coins and a clear gap vs
 - Best market cap and liquidity bands for 2x runners.
 - Coin age sweet spot (under 1h vs. 1–6h vs. 6–24h).
 
+## Done
+- v6: acceleration fixed for coins under 1h old.
+- v7: auto safety check on top 10 / near-alert coins (RugCheck dev %, whale %, insiders, mint/freeze), COPYCAT and NO SOCIALS flags; alerts wait for the safety check and skip DANGER coins.
+
 ## Candidate additions
 1. **Unique buyer growth**: buyers in the last 5m vs. the hourly average (new money arriving, not the same wallets cycling).
 2. **Holder concentration at flag time**: top 10 holders %, from RugCheck, auto-pulled for alerts only. Penalize >30%.

@@ -177,7 +177,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v6 · Dec 1</span></h1>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v7 · Dec 1</span></h1>
       <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
@@ -301,7 +301,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v6 (Dec 1): new-coin acceleration fix</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v7 (Dec 1): auto safety check</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -451,12 +451,14 @@ function evaluate(t){
   if(t.c24>3000){flags.push(["LATE","w"]);s-=5}
   if(t.boost){flags.push(["PAID","w"])}
   if(ageMin<15){flags.push(["BABY","w"]);s-=5}
+  const sp=safetyPenalty(t);s-=sp.pen;flags.unshift(...sp.flags);
+  if(sp.pen)why.push(["Safety penalties",-sp.pen,0]);
   s=Math.round(clamp(s,0,100));
   let stage="Cooling",stc="st-cool";
   if(t.c5<=-10&&bs<1){stage="Dumping";stc="st-dump"}
   else if(accel>=2&&t.c1>20&&t.mcap<3e6){stage="Igniting";stc="st-ign"}
   else if(t.c1>0&&t.c5>=0){stage="Running";stc="st-run"}
-  Object.assign(t,{score:s,accel,bs,ageMin,flags,stage,stc,why});
+  Object.assign(t,{score:s,accel,bs,ageMin,flags,stage,stc,why,danger:sp.danger,safeChecked:sp.checked});
   return t;
 }
 
@@ -495,7 +497,7 @@ async function scan(){
   tokens.forEach(evaluate);
   scanCount++;
   alertCheck();
-  try{trRecord()}catch(e){}
+  safetyRun();
   trOutcomes();
   $("st-time").textContent=(gtOk||dsOk?"Scanned ":"Scan failed ")+new Date().toLocaleTimeString()+" · "+tokens.size+" tokens";
   scanning=false;$("b-scan").textContent="Scan now";
@@ -509,7 +511,7 @@ function beep(){if(!sound)return;try{actx=actx||new (window.AudioContext||window
 function toast(html){const d=document.createElement("div");d.className="toast";d.innerHTML=html;$("toasts").appendChild(d);setTimeout(()=>d.remove(),9000)}
 function alertCheck(){
   const lvl=num($("f-alert").value);const nowHot=new Set();const fresh=[];
-  passing().forEach(t=>{if(t.score>=lvl&&t.stage!=="Dumping"){nowHot.add(t.addr);if(!lastHot.has(t.addr))fresh.push(t)}});
+  passing().forEach(t=>{if(t.score>=lvl&&t.stage!=="Dumping"&&t.safeChecked&&!t.danger){nowHot.add(t.addr);if(!lastHot.has(t.addr))fresh.push(t)}});
   if(scanCount>1||lastHot.size){fresh.slice(0,4).forEach(t=>{
     toast("<b>"+esc(t.sym)+"</b> hit score "+t.score+" · "+esc(t.stage)+" · mcap "+money(t.mcap));
     try{if(window.Notification&&Notification.permission==="granted")new Notification("Meme Radar: "+t.sym+" score "+t.score,{body:t.stage+" · mcap "+money(t.mcap)+" · 1h "+pct(t.c1)})}catch(e){}
@@ -815,6 +817,68 @@ async function autoRoster(quiet){
   }finally{btn.disabled=false;btn.textContent="Auto-build roster"}
 }
 
+/* ---------- auto safety check (RugCheck + copycat + socials) ---------- */
+let safeRes=new Map(Object.entries(store.get("safe",{})));let safeBusy=false;
+const SAFE_TTL=10*6e4;
+function saveSafe(){const o={};[...safeRes.entries()].sort((a,b)=>b[1].ts-a[1].ts).slice(0,300).forEach(([k,v])=>o[k]=v);store.set("safe",o)}
+function analyzeRug(r){
+  const tk=r.token||{},supply=num(tk.supply)||1,known=r.knownAccounts||{};
+  const poolAccts=new Set();(r.markets||[]).forEach(m=>{poolAccts.add(m.pubkey);if(m.liquidityA)poolAccts.add(m.liquidityA);if(m.liquidityB)poolAccts.add(m.liquidityB);if(m.liquidityAAccount&&m.liquidityAAccount.owner)poolAccts.add(m.liquidityAAccount.owner)});
+  const isPool=a=>poolAccts.has(a)||(known[a]&&/AMM|LOCKER/.test(known[a].type||""));
+  const real=(r.topHolders||[]).filter(h=>!isPool(h.address)&&!isPool(h.owner));
+  const creator=r.creator||"";
+  const creatorPct=num(r.creatorBalance)/supply*100;
+  const whale=real.filter(h=>h.owner!==creator&&h.address!==creator).reduce((m,h)=>Math.max(m,num(h.pct)),0);
+  const insiders=num(r.graphInsidersDetected)||(r.insiderNetworks||[]).reduce((s,n)=>s+num(n.size),0);
+  return {creatorPct,whale,insiders,mint:tk.mintAuthority!=null,freeze:tk.freezeAuthority!=null,rugged:!!r.rugged};
+}
+async function safetyCheck(t){
+  const res={ts:Date.now(),ok:false};
+  try{const r=await getJSON(RC+t.addr+"/report");rcCache.set(t.addr,r);Object.assign(res,analyzeRug(r));res.ok=true}catch(e){res.rcErr=1}
+  try{
+    const j=await getJSON(DS+"/latest/dex/search?q="+encodeURIComponent(t.sym||t.name));
+    const pairs=((j&&j.pairs)||[]).filter(p=>p.chainId==="solana"&&p.baseToken);
+    const mine=pairs.filter(p=>p.baseToken.address===t.addr);
+    const soc=mine.some(p=>p.info&&((p.info.socials||[]).length||(p.info.websites||[]).length))||t.links.length>0;
+    res.socials=soc;
+    const myStart=Math.min(...mine.map(p=>num(p.pairCreatedAt)).filter(Boolean),t.created||Infinity);
+    const sym=(t.sym||"").toLowerCase();
+    const twins=pairs.filter(p=>p.baseToken.address!==t.addr&&(p.baseToken.symbol||"").toLowerCase()===sym);
+    const older=twins.filter(p=>num(p.pairCreatedAt)&&num(p.pairCreatedAt)<myStart);
+    res.twins=new Set(twins.map(p=>p.baseToken.address)).size;
+    res.copycat=older.length>0&&(!soc||older.some(p=>p.info&&(p.info.socials||[]).length));
+    res.ok=true;
+  }catch(e){res.dsErr=1}
+  return res;
+}
+function safetyPenalty(t){
+  const r=safeRes.get(t.addr);if(!r||!r.ok)return {pen:0,flags:[],danger:false,checked:false};
+  const f=[];let pen=0,danger=false;
+  if(r.rugged){f.push(["RUGGED","r"]);pen+=60;danger=true}
+  if(r.mint){f.push(["MINT ON","r"]);pen+=30;danger=true}
+  if(r.freeze){f.push(["FREEZE ON","r"]);pen+=30;danger=true}
+  if(r.creatorPct>5){f.push(["DEV "+Math.round(r.creatorPct)+"%","r"]);pen+=r.creatorPct>10?25:15;danger=true}
+  if(r.whale>20){f.push(["WHALE "+Math.round(r.whale)+"%","r"]);pen+=25;danger=true}
+  else if(r.whale>10){f.push(["WHALE "+Math.round(r.whale)+"%","w"]);pen+=8}
+  if(r.insiders>=5){f.push(["INSIDERS "+r.insiders,"r"]);pen+=10;if(r.insiders>=10)danger=true}
+  if(r.copycat){f.push(["COPYCAT","r"]);pen+=25;danger=true}
+  else if(r.twins){f.push(["SAME NAME x"+(r.twins+1),"w"]);pen+=5}
+  if(r.socials===false){f.push(["NO SOCIALS","w"]);pen+=8}
+  return {pen,flags:f,danger,checked:true};
+}
+async function safetyRun(){
+  if(safeBusy)return;safeBusy=true;
+  try{
+    const lvl=num($("f-alert").value);
+    const list=passing().filter(t=>t.stage!=="Dumping").sort((a,b)=>b.score-a.score);
+    const want=list.slice(0,10).concat(list.filter(t=>t.score>=lvl-10)).filter((t,i,a)=>a.indexOf(t)===i)
+      .filter(t=>{const r=safeRes.get(t.addr);return !r||Date.now()-r.ts>SAFE_TTL}).slice(0,6);
+    let changed=false;
+    for(const t of want){safeRes.set(t.addr,await safetyCheck(t));changed=true;await sleep(400)}
+    if(changed){saveSafe();tokens.forEach(evaluate);alertCheck();try{trRecord()}catch(e){}render()}
+  }finally{safeBusy=false}
+}
+
 /* ---------- track record (forward test) ---------- */
 let trLog=store.get("trlog",[]);let trBusy=false;
 const TR_MAX=2500,TR_DAY=864e5;
@@ -822,9 +886,11 @@ function trSave(){if(trLog.length>TR_MAX)trLog=trLog.slice(-TR_MAX);store.set("t
 function trRecord(){
   const lvl=num($("f-alert").value);const have=new Set(trLog.map(r=>r.a));let added=0;
   passing().forEach(t=>{
-    if(have.has(t.addr)||!t.price||!t.pair||added>=60)return;added++;
+    if(have.has(t.addr)||!t.price||!t.pair||added>=60)return;
+    if(!t.safeChecked&&t.score>=lvl-10&&t.stage!=="Dumping")return; // wait for the safety check on likely alerts
+    added++;
     const cr=clanRes.get(t.addr);const cg=cr&&!cr.running&&!cr.err?rate(cr).c||"n":"";
-    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"?1:0,ver:6,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" ")});
+    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"&&!t.danger?1:0,dg:t.danger?1:0,ver:7,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" ")});
   });
   // attach clan ratings that came in within 1h of logging
   trLog.forEach(r=>{if(r.cl)return;const cr=clanRes.get(r.a);if(cr&&!cr.running&&!cr.err&&cr.ts-r.t0<36e5)r.cl=rate(cr).c||"n"});
@@ -866,6 +932,7 @@ function trGroups(){
   const G=[["Everything logged (baseline)",L],["Alerts (score ≥ your alert level)",L.filter(r=>r.al)]];
   [["Score",r=>band(r.sc,[50,70,85],["under 50","50–69","70–84","85+"])],
    ["Stage",r=>r.st],
+   ["Safety",r=>r.ver>=7?(r.dg?"DANGER flagged":"passed"):"not checked (older version)"],
    ["Clan rating",r=>({g:"green",y:"yellow",r:"red",n:"no clan"})[r.cl]||"not checked"],
    ["Market cap",r=>band(r.mc,[1e5,3e5,1e6,3e6],["under $100K","$100–300K","$300K–1M","$1–3M","$3M+"])],
    ["Liquidity",r=>band(r.lq,[1e4,25e3,1e5],["under $10K","$10–25K","$25–100K","$100K+"])],
@@ -889,8 +956,8 @@ function trRender(){
     (recent?'<h4 style="margin:14px 0 4px;font:600 10px var(--mono);color:var(--faint)">RECENT ALERTS</h4><div class="cwrap"><table class="ctable"><tr><th>Coin</th><th>Score</th><th>Mcap</th><th>Best 1h</th><th>Best 6h</th><th>Best 24h</th><th>At 24h</th></tr>'+recent+"</table></div>":"");
 }
 function trExport(){
-  const head="symbol,addr,logged,score,stage,mcap,liq,age_min,chg1h,accel,buy_sell,buyers1h,alert,clan,flags,best1h,best6h,best24h,low24h,at24h";
-  const lines=trLog.map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||""].join(","));
+  const head="symbol,addr,logged,ver,danger,score,stage,mcap,liq,age_min,chg1h,accel,buy_sell,buyers1h,alert,clan,flags,best1h,best6h,best24h,low24h,at24h";
+  const lines=trLog.map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.ver||"",r.dg||0,r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||""].join(","));
   return "Meme Radar track record ("+new Date().toLocaleString()+")\n"+head+"\n"+lines.join("\n");
 }
 
