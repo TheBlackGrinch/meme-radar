@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Narrative Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Narrative Radar shares Meme Radar's look. Layout: trading-terminal scanner. Control strip, narrative chips, ranked tape of runners; rows expand into a safety drawer. Deliberately single dark theme. */
+:root{
+  --bg:#0b0f0e; --panel:#121917; --panel2:#18211e; --line:#24302c;
+  --fg:#e6efe9; --dim:#8a9a93; --faint:#5b6a64;
+  --accent:#4dffb0;          /* radar green */
+  --hot:#ffb547; --bad:#ff5d6c; --cool:#6fb7ff; --violet:#c49bff;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);padding:18px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--cool)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font:800 30px/1 var(--display);margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.sweep{width:22px;height:22px;border-radius:50%;border:2px solid var(--accent);position:relative;overflow:hidden}
+.sweep::after{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,transparent 0 270deg,rgba(77,255,176,.85) 360deg);animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sweep::after{animation:none}}
+.sub{color:var(--dim);font-size:13px;margin-top:6px}
+.status{font:500 12px var(--mono);color:var(--dim);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.dot.err{background:var(--bad)}
+
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.ctl select,.ctl input{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+.ctl input[type=number]{width:96px}
+.ctl input[type=search]{width:170px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#04120b;border-color:var(--accent);font-weight:600}
+.btn.on{border-color:var(--accent);color:var(--accent)}
+.spacer{flex:1}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips .lbl{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+.chip{font:500 12px var(--mono);padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.chip b{color:var(--hot);font-weight:600;margin-left:4px}
+.chip.on{border-color:var(--hot);color:var(--hot)}
+
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:1080px;font-variant-numeric:tabular-nums}
+th{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none}
+th.l,td.l{text-align:left}
+th.sorted{color:var(--accent)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font:13px var(--mono);white-space:nowrap;vertical-align:middle}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--panel2)}
+tr.row.fresh td:first-child{box-shadow:inset 3px 0 0 var(--hot)}
+tr.row.muted{opacity:.45}
+.tok{display:flex;align-items:center;gap:9px;min-width:210px}
+.tok img{width:28px;height:28px;border-radius:50%;background:var(--panel2);flex:none;object-fit:cover}
+.tok .ph{width:28px;height:28px;border-radius:50%;background:var(--panel2);flex:none}
+.sym{font:600 14px var(--body)}
+.nm{color:var(--dim);font:12px var(--body);max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.badges{display:flex;gap:4px;margin-top:2px;flex-wrap:wrap}
+.bdg{font:600 9px var(--mono);letter-spacing:.05em;padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.bdg.tr{color:var(--accent);border-color:rgba(77,255,176,.4)}
+.bdg.new{color:var(--hot);border-color:rgba(255,181,71,.45)}
+.bdg.cto{color:var(--violet);border-color:rgba(196,155,255,.45)}
+.bdg.paid{color:var(--cool);border-color:rgba(111,183,255,.45)}
+.up{color:var(--accent)} .dn{color:var(--bad)}
+.stage{font:600 11px var(--mono);padding:3px 7px;border-radius:4px;display:inline-block}
+.st-ign{background:rgba(255,181,71,.15);color:var(--hot)}
+.st-run{background:rgba(77,255,176,.12);color:var(--accent)}
+.st-cool{background:rgba(111,183,255,.12);color:var(--cool)}
+.st-dump{background:rgba(255,93,108,.14);color:var(--bad)}
+.score{display:flex;align-items:center;gap:7px;justify-content:flex-end}
+.bar{width:58px;height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.flags{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap;max-width:170px;margin-left:auto}
+.flag{font:600 9px var(--mono);padding:2px 5px;border-radius:3px;background:rgba(255,93,108,.13);color:var(--bad)}
+.flag.w{background:rgba(255,181,71,.13);color:var(--hot)}
+.icon{background:none;border:1px solid var(--line);border-radius:5px;padding:3px 7px;cursor:pointer;font:12px var(--mono)}
+.icon.on{color:var(--hot);border-color:var(--hot)}
+
+tr.drawer td{background:var(--bg);text-align:left;white-space:normal;padding:14px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.dcard{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel);min-width:0}
+.dcard h4{margin:0 0 8px;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.kv{display:flex;justify-content:space-between;gap:10px;font:12px var(--mono);padding:2px 0}
+.kv span:first-child{color:var(--dim)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font:12px var(--mono);text-decoration:none;border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+.links a:hover{border-color:var(--cool)}
+.ca{font:11px var(--mono);color:var(--dim);word-break:break-all}
+.why{font:12px var(--mono);color:var(--dim);display:flex;flex-direction:column;gap:2px}
+
+.empty{padding:40px;text-align:center;color:var(--dim)}
+.toastbox{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:20;max-width:340px}
+.toast{background:var(--panel2);border:1px solid var(--hot);border-radius:8px;padding:10px 12px;font:13px var(--body);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast b{color:var(--hot)}
+details.help{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.help summary{cursor:pointer;font:600 12px var(--mono);color:var(--dim)}
+details.help p,details.help li{color:var(--dim);font-size:13px;max-width:80ch}
+.foot{color:var(--faint);font:12px var(--mono)}
+.btn.copy{background:var(--panel2);border-color:var(--accent);color:var(--accent);font-weight:600}
+.btn.trade{background:var(--hot);border-color:var(--hot);color:#1a1002;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
+.icon.copy{color:var(--accent);border-color:rgba(77,255,176,.4)}
+.icon.trade{color:var(--hot);border-color:rgba(255,181,71,.45);text-decoration:none}
+.rowacts{display:flex;gap:4px;justify-content:flex-end}
+details.settings{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+details.settings summary{cursor:pointer;font:600 12px var(--mono);color:var(--dim)}
+.setgrid{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.setgrid input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;font:12px var(--mono)}
+.setgrid p{margin:0;color:var(--dim);font-size:13px;max-width:80ch}
+.setrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.cards{display:none;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card.fresh{border-color:var(--hot)}
+.card.muted{opacity:.5}
+.chead{display:flex;align-items:center;gap:10px}
+.chead .tok{min-width:0;flex:1}
+.chead .tok>div{min-width:0}
+.bigscore{font:800 26px/1 var(--display);text-align:right}
+.bigscore small{display:block;font:600 9px var(--mono);letter-spacing:.08em;color:var(--faint);margin-top:3px}
+.cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px}
+.cstat{display:flex;flex-direction:column;font:13px var(--mono);font-variant-numeric:tabular-nums}
+.cstat span:first-child{font:600 9px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.cacts{display:flex;gap:8px;flex-wrap:wrap}
+.cacts .btn{flex:1;min-width:0;justify-content:center;text-align:center;padding:10px 8px}
+.card .drawerbox .dgrid{grid-template-columns:1fr}
+.card .flags{justify-content:flex-start;max-width:none;margin:0}
+
+@media (max-width:720px){
+  body{padding-top:12px}
+  h1{font-size:24px}
+  .tablebox{display:none}
+  .cards{display:flex}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ctl input[type=number],.ctl input[type=search],.ctl select{width:100%}
+  .controls .spacer{display:none}
+  .controls .btn{width:100%}
+  #b-scan{grid-column:1/-1;padding:11px}
+  .toastbox{left:max(16px,env(safe-area-inset-left,0px));max-width:none}
+}
+/* Version badge */
+.ver{font:600 12px var(--mono);color:var(--accent);border:1px solid rgba(77,255,176,.5);border-radius:999px;padding:3px 9px;vertical-align:middle;margin-left:6px;white-space:nowrap;letter-spacing:0}
+/* Clan check */
+.clan{font:600 11px var(--mono);padding:2px 6px;border-radius:4px;border:1px solid var(--line);color:var(--faint);white-space:nowrap;display:inline-block}
+.clan.g{color:var(--accent);border-color:rgba(77,255,176,.5);background:rgba(77,255,176,.07)}
+.clan.y{color:var(--hot);border-color:rgba(255,181,71,.5)}
+.clan.r{color:var(--bad);border-color:rgba(255,93,108,.45)}
+.clan.run{color:var(--cool);border-color:rgba(111,183,255,.45)}
+.cwrap{overflow-x:auto;margin-top:6px}
+table.ctable{width:100%;min-width:0;border-collapse:collapse;font:12px var(--mono)}
+tr.drawer .ctable td,.ctable td,.ctable th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;background:none;position:static;font:12px var(--mono);letter-spacing:0;text-transform:none;cursor:default;white-space:nowrap}
+.ctable th{font-size:10px;color:var(--faint)}
+@media (min-width:900px){.tablebox .dcard.wide{grid-column:span 2}}
+.crow{display:flex;flex-wrap:wrap;gap:12px}.crow .ctl{flex:1 1 150px;max-width:230px}
+.ctable td:first-child,.ctable th:first-child,.ctable td:nth-child(2),.ctable th:nth-child(2){text-align:left}
+.ctable th{color:var(--faint);font-weight:500}
+textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px var(--mono);color:var(--fg)}
+.clanbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font:12px var(--mono);color:var(--dim)}
+/* Narrative Radar additions */
+.nav{font:600 12px var(--mono);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--dim)}
+.nav:hover{border-color:var(--accent);color:var(--accent)}
+.nar{display:flex;flex-direction:column;gap:3px;min-width:240px;max-width:340px;white-space:normal}
+.nar .lab{font:600 14px var(--body);line-height:1.25}
+.nar .terms{color:var(--dim);font:11px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}
+.st-emg{background:rgba(255,181,71,.15);color:var(--hot)}
+.st-bld{background:rgba(77,255,176,.12);color:var(--accent)}
+.st-pk{background:rgba(196,155,255,.14);color:var(--violet)}
+.st-fd{background:rgba(111,183,255,.12);color:var(--cool)}
+.srcs{display:flex;gap:3px;justify-content:flex-end;flex-wrap:wrap}
+.src{font:600 9px var(--mono);padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.src.x{color:var(--fg)}
+.src.launch{color:var(--hot);border-color:rgba(255,181,71,.45)}
+.tokcell{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.tokcell .s{font:600 12px var(--body);color:var(--accent)}
+.tokcell .m{font:11px var(--mono);color:var(--dim)}
+.post{border-top:1px solid var(--line);padding:7px 0;font:13px var(--body);color:var(--fg);overflow-wrap:anywhere}
+.post:first-of-type{border-top:0;padding-top:0}
+.post .meta{font:11px var(--mono);color:var(--faint);margin-bottom:2px;display:flex;gap:8px;flex-wrap:wrap}
+.post .meta a{color:var(--cool);text-decoration:none}
+.trow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.trow:first-of-type{border-top:0}
+.trow .tn{flex:1;min-width:120px;font:12px var(--mono)}
+.trow .tn b{font:600 13px var(--body);color:var(--fg)}
+.trow .tacts{display:flex;gap:4px;flex-wrap:wrap}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who a{font:11px var(--mono);text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--fg)}
+.who a small{color:var(--dim);margin-left:4px}
+.j7box{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.warnline{font:12px var(--mono);color:var(--hot)}
+input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;font:12px var(--mono)}
+@media (max-width:720px){.nar{min-width:0;max-width:none}.nar .terms{max-width:none;white-space:normal}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span class="sweep" aria-hidden="true"></span>Narrative Radar <span class="ver" id="ver">v1 · Dec 1</span></h1>
+      <div class="sub">Stories gaining momentum across many voices in your J7 feed, and whether a token has spawned for them yet. <a class="nav" href="./">← Meme Radar</a></div>
+    </div>
+    <div class="status">
+      <span id="st-j7"><span class="dot"></span>J7 feed</span>
+      <span id="st-launch"><span class="dot"></span>Launches</span>
+      <span id="st-time">Starting…</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="ctl"><label for="f-view">Show</label>
+      <select id="f-view">
+        <option value="all">All narratives</option>
+        <option value="hot">Score ≥ alert level</option>
+        <option value="tok">Token spawned</option>
+        <option value="notok">No token yet</option>
+        <option value="emg">Emerging only</option>
+        <option value="watch">My watchlist</option>
+      </select></div>
+    <div class="ctl"><label for="f-win">Look back</label>
+      <select id="f-win"><option value="30">30 min</option><option value="60">1 hour</option><option value="120" selected>2 hours</option><option value="360">6 hours</option></select></div>
+    <div class="ctl"><label for="f-minv">Min voices</label><input id="f-minv" type="number" value="3" min="2" max="50"></div>
+    <div class="ctl"><label for="f-src">Sources</label>
+      <select id="f-src"><option value="both" selected>J7 + new launches</option><option value="j7">J7 feed only</option><option value="launch">New launches only</option></select></div>
+    <div class="ctl"><label for="f-alert">Alert at score</label><input id="f-alert" type="number" value="65" min="0" max="100"></div>
+    <div class="ctl"><label for="f-q">Search</label><input id="f-q" type="search" placeholder="word, ticker or CA"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="b-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="btn" id="b-notify" type="button">Desktop alerts</button>
+    <button class="btn primary" id="b-scan" type="button">Refresh now</button>
+  </div>
+
+  <details class="settings" id="j7set">
+    <summary>J7 connection: paste your J7 session token</summary>
+    <div class="setgrid">
+      <div class="ctl"><label for="f-jwt">J7 session token (JWT)</label>
+        <input id="f-jwt" type="password" class="wide" placeholder="eyJ…  (from j7tracker.io while logged in)" autocomplete="off" spellcheck="false"></div>
+      <div class="crow">
+        <div class="ctl"><label for="f-host">J7 server</label>
+          <select id="f-host"><option value="https://nyc.j7tracker.io">NYC (East)</option><option value="https://dfw.j7tracker.io">Dallas (Central)</option></select></div>
+      </div>
+      <div class="j7box"><button class="btn primary" id="b-j7" type="button">Connect</button><button class="btn" id="b-j7off" type="button">Disconnect</button><span class="foot" id="j7-msg">Not connected.</span></div>
+      <p>This is your logged-in J7 session, so treat it like a password. It stays on this device only: it is never put in the settings link or uploaded anywhere. J7 tokens expire after 12 hours, so you paste a fresh one each day. Only ever copy it from <b>j7tracker.io</b> itself, and don't paste it into any other site or extension.</p>
+      <p>Without a token, Narrative Radar still runs on new Solana launches (what names and themes new coins are clustering around), it just can't see the tweets.</p>
+    </div>
+  </details>
+
+  <details class="settings" id="settings">
+    <summary>Settings: muted words, trade button and sync to other devices</summary>
+    <div class="setgrid">
+      <div class="ctl"><label for="f-mute">Muted words (comma separated, always ignored)</label>
+        <input id="f-mute" type="text" class="wide" placeholder="e.g. airdrop, giveaway, nfa" autocomplete="off" spellcheck="false"></div>
+      <p>Tap <b>Mute</b> on any narrative to add its main word here. Use it for recurring noise that isn't a real story.</p>
+      <p id="trade-note">Trade buttons use the same FOMO trade link you set in Meme Radar (it's shared automatically on this device).</p>
+      <div class="setrow">
+        <button class="btn" id="b-synclink" type="button">Copy settings link</button>
+        <span class="foot" id="sync-msg">Opens Narrative Radar on another device with your filters, muted words and watchlist (not the J7 token).</span>
+      </div>
+      <div class="ctl"><label for="f-paste">Got a settings link? Paste it here (use this in the home-screen app)</label>
+        <input id="f-paste" type="text" class="wide" style="font-size:16px" placeholder="https://theblackgrinch.github.io/meme-radar/narratives.html#s=…" autocomplete="off" spellcheck="false"></div>
+      <div class="setrow"><button class="btn primary" id="b-paste" type="button">Load these settings</button><span class="foot" id="paste-msg"></span></div>
+    </div>
+  </details>
+
+  <div class="chips" id="chips"><span class="lbl">Rising words</span><span class="foot">Appear once posts come in</span></div>
+
+  <div class="tablebox">
+    <table>
+      <thead><tr id="thead">
+        <th class="l" data-k="rank">#</th>
+        <th class="l" data-k="label">Narrative</th>
+        <th class="l" data-k="stage">Stage</th>
+        <th data-k="score">Score</th>
+        <th data-k="voices">Voices</th>
+        <th data-k="p1">Posts 1h</th>
+        <th data-k="accel">Accel</th>
+        <th data-k="reach">Reach</th>
+        <th>Sources</th>
+        <th data-k="tok">Token</th>
+        <th data-k="first">First seen</th>
+        <th>Flags</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="tbody"><tr><td colspan="13" class="empty">Waiting for posts and launches…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="cards" id="cards"><div class="empty">Waiting for posts and launches…</div></div>
+
+  <details class="help">
+    <summary>How the score works and what the flags mean</summary>
+    <p>Narrative Radar reads every post in your J7 feed (X, plus Truth Social, TikTok, YouTube, Instagram and Binance Square if J7 tracks them) and every new Solana launch from GeckoTerminal, DexScreener and J7's pump pairs. It pulls out the words, phrases and $tickers, then groups the ones that keep showing up together into one story. A story only counts once at least <b>Min voices</b> different accounts are on it. Each launch counts as half a voice. Every narrative gets one score out of 100:</p>
+    <ul>
+      <li><b>Consensus (30)</b>: how many different accounts are saying it, and how independent they are. Original posts count more than retweets, and one account posting it ten times counts once.</li>
+      <li><b>Momentum (25)</b>: posts in the last 15 minutes against the pace of the hour before. "4.0x" means it's picking up fast right now.</li>
+      <li><b>Reach (15)</b>: combined followers of the accounts talking, with extra for 100K+ accounts.</li>
+      <li><b>Spread (10)</b>: showing up on more than one platform, or in new launches as well as posts.</li>
+      <li><b>Token (20)</b>: a Solana coin exists for it (from a CA in the posts, a matching new launch, or a DexScreener search), with more points if the lead coin has real liquidity and volume and isn't already huge.</li>
+    </ul>
+    <p>Stages: <b>Emerging</b> a few voices, picking up fast. <b>Building</b> many voices, still accelerating. <b>Peaking</b> lots of talk but no longer speeding up. <b>Fading</b> the pace is dropping.</p>
+    <p>Flags: <b>ECHO</b> mostly retweets of the same post. <b>ONE VOICE</b> one account is most of the posts. <b>SHILL</b> most posts drop a contract address (coordinated promotion). <b>LATE</b> the lead coin is already over $20M or up 1,000%+ in 24h. <b>MANY COINS</b> 5+ coins fighting over the same story, so the attention is split.</p>
+    <p>Click any narrative to see who's talking, the top posts and every coin tied to it, with Copy, Trade, RugCheck and "Add to Meme Radar watchlist" buttons. Nothing here is a buy signal on its own. Always run the coin through a rug check first.</p>
+  </details>
+  <div class="foot">Data: your J7 feed (live), GeckoTerminal and DexScreener public APIs. Research tool only, not financial advice. · Narrative Radar v1 (Dec 1)</div>
+</div>
+<div class="toastbox" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const GT="https://api.geckoterminal.com/api/v2/networks/solana";
+const DS="https://api.dexscreener.com";
+const SIO="https://cdn.jsdelivr.net/npm/socket.io-client@4.8.1/dist/socket.io.min.js";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const store={get(k,d){try{const v=localStorage.getItem("nr_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("nr_"+k,JSON.stringify(v))}catch(e){}}};
+const mrGet=(k,d)=>{try{const v=localStorage.getItem("mr_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const isCA=a=>typeof a==="string"&&/^[1-9A-HJ-NP-Za-km-z]{32,48}$/.test(a);
+const KEEP=6*3600e3;
+
+/* ---------- state ---------- */
+let posts=new Map();          // id -> post
+let launches=new Map();       // ca -> launch/coin record
+let hidden=new Set();
+let termFirst=store.get("tf",{}); // term -> first time it qualified
+let watch=new Set(store.get("watch",[]));
+let lastHot=new Set(store.get("hot",[]));
+let lastTok=new Set(store.get("hottok",[]));
+let nars=[],openId=null,sortKey="score",sortDir=-1,chip=null,sound=false,sock=null,j7ok=false,dirty=true;
+const dsSearch=new Map();     // query -> {t,pairs}
+const dsTok=new Map();        // ca -> {t,pair}
+
+(function load(){
+  const now=Date.now();
+  (store.get("posts",[])||[]).forEach(p=>{if(p&&p.id&&now-p.t<KEEP)posts.set(p.id,p)});
+  (store.get("launch",[])||[]).forEach(l=>{if(l&&l.ca&&now-l.seen<KEEP)launches.set(l.ca,l)});
+})();
+
+const SETTINGS=["f-view","f-win","f-minv","f-src","f-alert","f-mute","f-host"];
+SETTINGS.forEach(id=>{const v=store.get(id,null);if(v!=null)$(id).value=v;});
+(function applySyncLink(){
+  const m=location.hash.match(/^#s=([A-Za-z0-9_-]+)/);if(!m)return;
+  try{applyCode(m[1]);setTimeout(()=>toast("<b>Settings loaded</b> from your other device."),300)}
+  catch(e){setTimeout(()=>toast("That settings link couldn't be read. Copy a fresh one from your other device."),300)}
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}
+})();
+function applyCode(code){
+  const s=JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g,"+").replace(/_/g,"/")))));
+  SETTINGS.forEach(id=>{if(s[id]==null)return;$(id).value=String(s[id]);store.set(id,String(s[id]))});
+  if(Array.isArray(s.watch)){s.watch.filter(w=>typeof w==="string"&&w.length<80).forEach(w=>watch.add(w));store.set("watch",[...watch])}
+}
+function tradeUrl(addr){
+  const tpl=String(mrGet("f-trade","")||"").trim();
+  if(!tpl||tpl.indexOf("{ca}")<0)return "";
+  if(/^\s*(javascript|data|vbscript|file):/i.test(tpl)||!/^[a-z][a-z0-9+.-]*:/i.test(tpl))return "";
+  return tpl.split("{ca}").join(encodeURIComponent(addr));
+}
+if(!mrGet("f-trade",""))$("trade-note").textContent="Trade buttons appear once you set your FOMO trade link in Meme Radar's Settings on this device (Narrative Radar shares it). Until then use Copy CA.";
+
+async function getJSON(url){
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),15000);
+  try{const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json();}
+  finally{clearTimeout(t)}
+}
+function setStatus(id,ok,msg){const el=$(id);el.querySelector(".dot").className="dot "+(ok===null?"":ok?"ok":"err");el.title=msg||"";}
+function money(v){if(!v)return "–";const a=Math.abs(v);return "$"+(a>=1e9?(v/1e9).toFixed(2)+"B":a>=1e6?(v/1e6).toFixed(2)+"M":a>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0))}
+function kfmt(v){if(!v)return "0";return v>=1e9?(v/1e9).toFixed(1)+"B":v>=1e6?(v/1e6).toFixed(1)+"M":v>=1e3?(v/1e3).toFixed(0)+"K":String(Math.round(v))}
+function pct(v){if(!isFinite(v)||v===0)return "0%";const a=Math.abs(v);return (v>0?"+":"")+(a>=1000?Math.round(v).toLocaleString():a>=100?v.toFixed(0):v.toFixed(1))+"%"}
+function ago(t){const m=(Date.now()-t)/60000;if(m<1)return "now";if(m<60)return Math.round(m)+"m";if(m<2880)return Math.round(m/60)+"h";return Math.round(m/1440)+"d"}
+function decodeHTML(s){return String(s||"").replace(/&(amp|lt|gt|quot|#39|#x27|apos|nbsp);/g,(m,c)=>({amp:"&",lt:"<",gt:">",quot:'"',"#39":"'","#x27":"'",apos:"'",nbsp:" "}[c]))}
+
+/* ---------- words ---------- */
+const STOP=new Set("the and for are but not you your yours all any can had her was one our out day get has him his how man new now old see two way who boy did its let put say she too use that with have this will from they know want been good much some time very when come here just like long make many more only over such take than them well were what into year then also back after first even give most these think where which while about would there their other could people really because those being doing going still every never should said says thing things sure yeah okay lol lmao omg wtf idk tbh imo ngl fyi btw rn dont cant wont didnt doesnt isnt arent wasnt thats whats theres heres youre theyre were ive youve weve ill youll hes shes lets gonna wanna gotta got let lets yes yet via amp http https www com today tonight tomorrow yesterday week weeks month months hour hours minute minutes ago soon right left big small huge best better worst great nice cool bad real fake free full next last same able done again always already literally actually probably maybe something nothing everything anything someone everyone anyone time times life world thanks thank please check look looking watch watching need needs keep made making getting buy buying bought sell selling sold hold holding send sending sent pump pumping pumped dump dumping moon mooning ape aped aping chart charts token tokens coin coins crypto cryptos memecoin memecoins meme memes sol solana eth ethereum btc bitcoin usd usdc usdt bnb base chain chains market markets mcap cap price prices trade trading trader traders volume liquidity launch launched launching dev devs wallet wallets contract address dex dexscreener pumpfun bonk raydium jupiter gmgn axiom photon bullx fomo telegram twitter tweet tweets post posts thread follow following followers retweet reply gm gn gmi ngmi wagmi lfg ser fren frens anon degen degens alpha beta call calls play plays bag bags entry exit profit profits loss nfa dyor ath atl bull bullish bear bearish long short rug rugs rugged scam safe win wins winning lose run runner runners green red up down top bottom million billion thousand k m x xs 2x 3x 5x 10x 100x 1000x".split(" "));
+let MUTE=new Set();
+function readMute(){MUTE=new Set(String($("f-mute").value||"").toLowerCase().split(",").map(s=>s.trim().replace(/^[$#]/,"")).filter(Boolean))}
+readMute();
+function termsOf(text){
+  let s=decodeHTML(text).replace(/https?:\/\/\S+/g," ").replace(/@\w+/g," ").replace(/[1-9A-HJ-NP-Za-km-z]{32,48}/g," ");
+  const out=new Set();
+  (s.match(/\$[A-Za-z][A-Za-z0-9]{1,11}\b/g)||[]).forEach(c=>{const w=c.slice(1).toLowerCase();if(!STOP.has(w))out.add("$"+w)});
+  const words=s.toLowerCase().replace(/[’'`]/g,"").replace(/\$[a-z][a-z0-9]{1,11}\b/g," | ").replace(/[^a-z0-9| ]+/g," ").split(/\s+/).filter(Boolean);
+  let prev=null;
+  for(const w of words){
+    const ok=w!=="|"&&w.length>=3&&w.length<=24&&!STOP.has(w)&&!/^\d+[a-z]{0,2}$/.test(w);
+    if(ok){out.add(w);if(prev)out.add(prev+" "+w);prev=w}else prev=null;
+  }
+  return [...out].slice(0,48);
+}
+const baseOf=t=>t.replace(/^\$/,"");
+const muted=t=>MUTE.has(baseOf(t))||t.split(" ").some(w=>MUTE.has(w));
+
+/* ---------- J7 ingest ---------- */
+function platformOf(m){
+  if(m.isWebhook||m.source==="webhook")return "webhook";
+  if(m.source==="external"||m.type==="EXTERNAL"){
+    if(m.isTruthSocial)return "truth";if(m.isTikTok)return "tiktok";if(m.isYouTube)return "youtube";
+    if(m.isInstagram)return "instagram";if(m.isBinanceSquare)return "binance";return String(m.platform||"other").toLowerCase().slice(0,12);
+  }
+  return "x";
+}
+function tsOf(v){if(typeof v==="number")return v<1e12?v*1000:v;const n=Date.parse(v);return isFinite(n)?n:Date.now()}
+function ingest(m){
+  if(!m||!m.id)return;
+  const plat=platformOf(m);
+  if(plat==="webhook"){ingestWebhook(m);return}
+  const id=String(m.id);const old=posts.get(id)||{};
+  const au=m.author||{};
+  let text=decodeHTML(m.text||"");
+  if(m.translation&&typeof m.translation==="string")text+=" "+m.translation;
+  if(m.youtubeTitle)text=m.youtubeTitle+" "+text;
+  const q=m.quotedTweet&&m.quotedTweet.text?decodeHTML(m.quotedTweet.text):"";
+  const p={
+    id,t:old.t||tsOf(m.createdAt||m.timestamp),
+    a:String(au.handle||old.a||"").toLowerCase().slice(0,40),
+    n:String(au.name||old.n||"").slice(0,60),
+    f:num(au.followersCount)||old.f||0,
+    v:!!(au.verified||old.v),
+    plat,
+    k:m.isRetweet?"rt":m.isQuote?"quote":m.isReply?"reply":(old.k||"orig"),
+    text:(text||old.text||"").slice(0,500),
+    q:(q||old.q||"").slice(0,300),
+    url:/^https:\/\//.test(m.tweetUrl||"")?m.tweetUrl:(old.url||""),
+    cas:old.cas||[],
+    eng:m.metrics?num(m.metrics.likes)+num(m.metrics.retweets)*2+num(m.metrics.quotes)*2:(old.eng||0)
+  };
+  if(!p.a)return;
+  const add=(ca,chain)=>{if(isCA(ca)&&(!chain||/sol/i.test(chain))&&p.cas.indexOf(ca)<0)p.cas.push(ca)};
+  if(m.contractAddress)add(m.contractAddress,m.chain);
+  (m.extraContractAddresses||[]).forEach(x=>add(typeof x==="string"?x:x&&(x.address||x.ca),x&&x.chain||m.chain));
+  delete p.terms;posts.set(id,p);dirty=true;
+}
+function ingestWebhook(m){
+  const w=m.webhook||{};const em=(w.embeds||[])[0]||{};
+  const ca=em.address||((String(m.text||"")+" "+(w.content||"")).match(/[1-9A-HJ-NP-Za-km-z]{32,48}/)||[])[0];
+  if(!isCA(ca))return;
+  const title=String(em.title||w.content||m.text||"").slice(0,120);
+  const sm=title.match(/\$?([A-Za-z0-9]{2,12})\b/);
+  const l=launches.get(ca)||{ca,seen:Date.now()};
+  l.name=l.name||title.replace(/[^\w $().-]/g," ").trim().slice(0,60);
+  l.sym=l.sym||(sm?sm[1]:"");l.desc=l.desc||String(em.description||"").slice(0,200);
+  l.created=l.created||tsOf(m.createdAt||m.timestamp);l.src=(l.src||"")+(l.src&&l.src.indexOf("j7")>=0?"":" j7");
+  launches.set(ca,l);dirty=true;
+}
+const metaBuf=new Map();
+function onMeta(e){
+  if(!e||!e.tokenMeta)return;const t=e.tokenMeta;const ca=t.mint||e.mint;if(!isCA(ca))return;
+  if(t.chain&&!/sol/i.test(t.chain))return;
+  const l=launches.get(ca)||{ca,seen:Date.now(),fromPost:true};
+  l.sym=t.symbol||l.sym;l.name=t.name||l.name;l.mcap=num(t.marketCapUsd)||l.mcap;l.liq=num(t.liquidityUsd)||l.liq;
+  if(t.image&&/^https:\/\//.test(t.image))l.img=t.image;if(t.isHoneypot)l.honeypot=true;
+  launches.set(ca,l);
+  const p=posts.get(String(e.id));if(p){if(p.cas.indexOf(ca)<0)p.cas.push(ca)}else{metaBuf.set(String(e.id),ca);setTimeout(()=>{const pp=posts.get(String(e.id));if(pp&&pp.cas.indexOf(ca)<0){pp.cas.push(ca);dirty=true}metaBuf.delete(String(e.id))},4000)}
+  dirty=true;
+}
+
+/* ---------- J7 socket ---------- */
+function jwtExp(j){try{const p=JSON.parse(atob(j.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return p.exp?p.exp*1000:0}catch(e){return 0}}
+function jwt(){try{return localStorage.getItem("nr_jwt")||""}catch(e){return ""}}
+function j7msg(t,ok){$("j7-msg").textContent=t;setStatus("st-j7",ok,t)}
+function loadSIO(){return new Promise((res,rej)=>{if(window.io)return res();const s=document.createElement("script");s.src=SIO;s.crossOrigin="anonymous";s.onload=()=>res();s.onerror=()=>rej(new Error("couldn't load the socket library"));document.head.appendChild(s)})}
+async function j7Connect(){
+  const tok=jwt();
+  if(!tok){j7msg("No J7 token pasted. Running on launches only.",null);return}
+  const exp=jwtExp(tok);
+  if(exp&&exp<Date.now()){j7msg("Your J7 token expired. Paste a fresh one.",false);toast("<b>J7 token expired.</b> Paste a fresh one under J7 connection.");$("j7set").open=true;return}
+  try{await loadSIO()}catch(e){j7msg("Couldn't load the connection library. Check your internet and refresh.",false);return}
+  j7Disconnect(true);
+  j7msg("Connecting…",null);
+  sock=window.io($("f-host").value,{transports:["websocket"],auth:{token:tok},reconnectionDelay:2000,reconnectionDelayMax:20000});
+  sock.on("connect",()=>{sock.emit("user_connected",tok);j7ok=true;j7msg("Connected"+(exp?" · token good for "+Math.max(0,Math.round((exp-Date.now())/3600e3))+"h more":""),true)});
+  sock.on("disconnect",r=>{j7ok=false;j7msg("Disconnected ("+r+"). Reconnecting…",false)});
+  sock.on("connect_error",e=>{j7ok=false;const m=String(e&&e.message||e);
+    if(/invalid token|unknown user|account disabled/i.test(m)){j7msg("J7 rejected the token ("+m+"). Paste a fresh one.",false);j7Disconnect(true);$("j7set").open=true}
+    else if(/too many/i.test(m))j7msg("J7 says too many connections. Close some J7 tabs and press Connect.",false);
+    else j7msg("Can't reach J7 ("+m+"). Retrying…",false)});
+  sock.on("auth_error",e=>{j7msg("J7: "+(e&&e.error||"auth error")+". Paste a fresh token.",false);j7Disconnect(true)});
+  sock.on("initialTweets",items=>{(items||[]).forEach(ingest);schedule(300)});
+  sock.on("tweet",x=>{ingest(x);schedule(1500)});
+  sock.on("tweet_update",x=>{ingest(x);schedule(3000)});
+  sock.on("external_message",x=>{ingest(x);schedule(1500)});
+  sock.on("token_meta",onMeta);
+  sock.on("hidden_accounts_updated",e=>{hidden=new Set((e&&e.hidden)||[]);dirty=true});
+  sock.on("tweet_deleted",e=>{if(e&&e.id&&posts.has(String(e.id))){posts.get(String(e.id)).del=true;dirty=true}});
+}
+function j7Disconnect(quiet){if(sock){try{sock.removeAllListeners();sock.disconnect()}catch(e){}sock=null}j7ok=false;if(!quiet)j7msg("Disconnected.",null)}
+setInterval(()=>{const e=jwtExp(jwt());if(sock&&e&&e<Date.now()){j7Disconnect(true);j7msg("Your J7 token expired. Paste a fresh one.",false);toast("<b>J7 token expired.</b> Paste a fresh one to keep the feed live.")}},60000);
+
+/* ---------- launches (no J7 needed) ---------- */
+function upLaunch(ca,o){if(!isCA(ca))return;const l=launches.get(ca)||{ca,seen:Date.now()};Object.keys(o).forEach(k=>{if(o[k]!=null&&o[k]!==""&&o[k]!==0)l[k]=o[k]});launches.set(ca,l)}
+async function pollLaunches(){
+  if($("f-src").value==="j7"){setStatus("st-launch",null,"Off");return}
+  const r=await Promise.allSettled([
+    getJSON(GT+"/new_pools?include=base_token&page=1"),getJSON(GT+"/new_pools?include=base_token&page=2"),
+    getJSON(DS+"/token-profiles/latest/v1")
+  ]);
+  [0,1].forEach(i=>{if(r[i].status!=="fulfilled")return;const j=r[i].value;const inc={};(j.included||[]).forEach(x=>{if(x.type==="token")inc[x.id]=x.attributes||{}});
+    (j.data||[]).forEach(p=>{const a=p.attributes||{};const rel=p.relationships&&p.relationships.base_token&&p.relationships.base_token.data;if(!rel)return;
+      const ca=String(rel.id||"").replace(/^solana_/,"");const ti=inc[rel.id]||{};
+      upLaunch(ca,{sym:ti.symbol||String(a.name||"").split("/")[0].trim(),name:ti.name,mcap:num(a.market_cap_usd)||num(a.fdv_usd),liq:num(a.reserve_in_usd),
+        v1:num(a.volume_usd&&a.volume_usd.h1),c1:num(a.price_change_percentage&&a.price_change_percentage.h1),c24:num(a.price_change_percentage&&a.price_change_percentage.h24),
+        created:a.pool_created_at?Date.parse(a.pool_created_at):0,img:ti.image_url&&ti.image_url!=="missing.png"?ti.image_url:"",src:"gt",priced:Date.now()})})});
+  if(r[2].status==="fulfilled"&&Array.isArray(r[2].value)){
+    const need=[];
+    r[2].value.forEach(e=>{if(!e||e.chainId!=="solana"||!isCA(e.tokenAddress))return;upLaunch(e.tokenAddress,{desc:String(e.description||"").slice(0,240),src:"ds"});need.push(e.tokenAddress)});
+    await priceCAs(need);
+  }
+  const ok=r.some(x=>x.status==="fulfilled");setStatus("st-launch",ok,ok?"":"GeckoTerminal/DexScreener unreachable");
+  dirty=true;
+}
+/* market data for coins mentioned in posts or profiles */
+async function priceCAs(list){
+  const now=Date.now();const need=[...new Set(list)].filter(ca=>{const l=launches.get(ca);return isCA(ca)&&!(l&&l.priced&&now-l.priced<90e3)}).slice(0,90);
+  const b=[];for(let i=0;i<need.length;i+=30)b.push(need.slice(i,i+30));
+  const r=await Promise.allSettled(b.map(x=>getJSON(DS+"/tokens/v1/solana/"+x.join(","))));
+  r.forEach(x=>{if(x.status!=="fulfilled")return;const arr=Array.isArray(x.value)?x.value:(x.value&&x.value.pairs)||[];pairsIn(arr)});
+}
+function pairsIn(arr){
+  const best={};
+  arr.forEach(p=>{if(!p||p.chainId!=="solana"||!p.baseToken)return;const a=p.baseToken.address;const l=num(p.liquidity&&p.liquidity.usd);if(!best[a]||l>best[a]._l){p._l=l;best[a]=p}});
+  Object.keys(best).forEach(a=>{const p=best[a];
+    upLaunch(a,{sym:p.baseToken.symbol,name:p.baseToken.name,mcap:num(p.marketCap)||num(p.fdv),liq:p._l,v1:num(p.volume&&p.volume.h1),
+      c1:num(p.priceChange&&p.priceChange.h1),c24:num(p.priceChange&&p.priceChange.h24),created:num(p.pairCreatedAt),img:p.info&&p.info.imageUrl,priced:Date.now()})});
+  return Object.keys(best);
+}
+async function searchTokens(list){
+  const now=Date.now();
+  for(const n of list){
+    const q=n.query;if(!q)continue;
+    const c=dsSearch.get(q);if(c&&now-c.t<180e3)continue;
+    try{const j=await getJSON(DS+"/latest/dex/search?q="+encodeURIComponent(q));
+      const words=q.toLowerCase().split(" ");
+      const ok=(j.pairs||[]).filter(p=>p&&p.chainId==="solana"&&p.baseToken&&num(p.pairCreatedAt)>now-72*3600e3&&words.every(w=>(p.baseToken.symbol+" "+p.baseToken.name).toLowerCase().replace(/[^a-z0-9 ]/g," ").indexOf(w)>=0));
+      const cas=pairsIn(ok);cas.forEach(ca=>{const l=launches.get(ca);if(l){l.searched=true;l.seen=l.seen||now}});
+      dsSearch.set(q,{t:now,cas});
+    }catch(e){dsSearch.set(q,{t:now-120e3,cas:(c&&c.cas)||[]})}
+  }
+}
+
+/* ---------- narratives ---------- */
+function analyze(){
+  readMute();
+  const now=Date.now(),W=num($("f-win").value)*60000,minV=Math.max(2,num($("f-minv").value)||3),src=$("f-src").value;
+  const items=[];
+  if(src!=="launch")posts.forEach(p=>{if(!p.del&&now-p.t<=W&&!hidden.has(p.a)){if(!p.terms)p.terms=termsOf(p.text+" "+p.q);items.push(p)}});
+  if(src!=="j7")launches.forEach(l=>{const t=l.created&&l.created>now-KEEP?l.created:l.seen;if(now-t>W||!l.src)return;
+    if(!l.terms)l.terms=termsOf((l.sym?"$"+l.sym+" ":"")+(l.name||"")+" "+(l.desc||""));
+    items.push({id:"L:"+l.ca,t,a:"launch:"+l.ca,plat:"launch",k:"orig",f:0,terms:l.terms,cas:[l.ca],launch:true})});
+  const social=items.filter(p=>!p.launch).length;
+  const idx=new Map();
+  items.forEach(p=>{p.terms.forEach(t=>{if(muted(t))return;let e=idx.get(t);if(!e){e={t,ps:new Set(),au:new Set(),ln:0};idx.set(t,e)}
+    if(!e.ps.has(p.id)){e.ps.add(p.id);if(p.launch)e.ln++;else e.au.add(p.a)}})});
+  const voices=e=>e.au.size+e.ln*0.5;
+  let cand=[...idx.values()].filter(e=>voices(e)>=minV&&(e.au.size>=2||e.ln>=3)&&!(social>=60&&e.ps.size/items.length>0.2));
+  cand.sort((a,b)=>voices(b)-voices(a)||b.t.length-a.t.length);cand=cand.slice(0,300);
+  cand.forEach(e=>{if(!termFirst[e.t])termFirst[e.t]=now});
+  const byId=new Map(items.map(p=>[p.id,p]));
+  const cl=[];
+  cand.forEach(e=>{
+    let best=null,bo=0;
+    for(const c of cl){let inter=0;e.ps.forEach(id=>{if(c.seed.has(id))inter++});const o=inter/Math.min(e.ps.size,c.seed.size);if(o>bo){bo=o;best=c}}
+    if(best&&bo>=0.6){best.terms.push(e);e.ps.forEach(id=>best.ps.add(id))}
+    else if(cl.length<80)cl.push({seed:e.ps,terms:[e],ps:new Set(e.ps)});
+  });
+  nars=cl.map(c=>measure(c,byId,now)).filter(n=>n.voices>=minV);
+  // drop narratives that are a near copy of a stronger one
+  nars.sort((a,b)=>b.score-a.score);
+  const kept=[];nars.forEach(n=>{if(!kept.some(k=>{let i=0;n.ps.forEach(id=>{if(k.psSet.has(id))i++});return i/n.ps.length>0.8}))kept.push(n)});
+  nars=kept;
+  // trim termFirst
+  const keys=Object.keys(termFirst);if(keys.length>4000){keys.sort((a,b)=>termFirst[a]-termFirst[b]).slice(0,keys.length-3000).forEach(k=>delete termFirst[k])}
+  return nars;
+}
+function labelOf(terms){
+  const ts=terms.map(e=>e.t);const pick=[];
+  const sorted=terms.slice().sort((a,b)=>(b.au.size+b.ln*.5)-(a.au.size+a.ln*.5)||b.t.length-a.t.length);
+  for(const e of sorted){const t=e.t;if(pick.length>=3)break;
+    if(pick.some(p=>p===t||p.split(" ").indexOf(baseOf(t))>=0||baseOf(p)===baseOf(t)))continue;
+    if(t.indexOf(" ")<0){const big=sorted.find(x=>x.t.indexOf(" ")>0&&x.t.split(" ").indexOf(baseOf(t))>=0&&(x.au.size+x.ln*.5)>=(e.au.size+e.ln*.5)*0.6);if(big&&pick.indexOf(big.t)<0){pick.push(big.t);continue}}
+    pick.push(t)}
+  return {label:pick.join(" · "),all:ts};
+}
+function measure(c,byId,now){
+  const ps=[...c.ps].map(id=>byId.get(id)).filter(Boolean);
+  const soc=ps.filter(p=>!p.launch),ln=ps.filter(p=>p.launch);
+  const authors=new Map();soc.forEach(p=>{const a=authors.get(p.a)||{a:p.a,n:p.n,f:p.f,v:p.v,c:0,orig:0};a.c++;if(p.k!=="rt")a.orig++;a.f=Math.max(a.f,p.f||0);authors.set(p.a,a)});
+  const au=[...authors.values()];
+  const origAu=au.filter(a=>a.orig>0).length;
+  const voices=au.length+ln.length*0.5;
+  const r15=ps.filter(p=>now-p.t<=15*60e3).length,prior=ps.filter(p=>now-p.t>15*60e3&&now-p.t<=75*60e3).length;
+  const accel=(r15+0.5)/(prior/4+0.5);
+  const p1=ps.filter(p=>now-p.t<=60*60e3).length;
+  const reach=au.reduce((s,a)=>s+(a.f||0),0),big=au.filter(a=>a.f>=100000).length;
+  const plats=new Set(ps.map(p=>p.plat));
+  const rts=soc.filter(p=>p.k==="rt").length,echo=soc.length?rts/soc.length:0;
+  const topShare=soc.length?Math.max(...au.map(a=>a.c))/soc.length:0;
+  const caPosts=soc.filter(p=>p.cas&&p.cas.length).length,shill=soc.length>=3&&caPosts/soc.length>=0.5;
+  const {label,all}=labelOf(c.terms);
+  const lead=c.terms[0].t;
+  const cas=new Map();ps.forEach(p=>(p.cas||[]).forEach(ca=>cas.set(ca,(cas.get(ca)||0)+(p.launch?0:1))));
+  // DexScreener search matches for this narrative's main word/ticker
+  const query=searchQuery(c.terms);const sr=dsSearch.get(query);if(sr)sr.cas.forEach(ca=>{if(!cas.has(ca))cas.set(ca,0)});
+  const toks=[...cas.keys()].map(ca=>Object.assign({mentions:cas.get(ca)},launches.get(ca)||{ca})).filter(t=>!t.honeypot);
+  toks.sort((a,b)=>(b.mentions-a.mentions)||(num(b.v1)-num(a.v1))||(num(b.mcap)-num(a.mcap)));
+  const leadTok=toks.slice().sort((a,b)=>(num(b.v1)+num(b.mentions)*5e4)-(num(a.v1)+num(a.mentions)*5e4))[0]||null;
+  const first=Math.min(...c.terms.slice(0,3).map(e=>termFirst[e.t]||now));
+  const why=[];let s=0;
+  // consensus 30
+  const voiceN=origAu+ln.length*0.5;
+  let co=clamp(Math.log2(Math.max(1,voiceN))/Math.log2(25),0,1)*22+8*(1-echo)*(1-Math.max(0,topShare-0.3));
+  if(!soc.length)co=clamp(Math.log2(Math.max(1,voiceN))/Math.log2(25),0,1)*14;
+  s+=co;why.push(["Consensus",co,30]);
+  // momentum 25
+  const mo=clamp((accel-1)/3,0,1)*15+clamp(r15/8,0,1)*10;s+=mo;why.push(["Momentum",mo,25]);
+  // reach 15
+  const re=clamp(Math.log10(reach+1)/7,0,1)*10+Math.min(big,3)/3*5;s+=re;why.push(["Reach",re,15]);
+  // spread 10
+  const sp=clamp((plats.size-1)/3,0,1)*10;s+=sp;why.push(["Spread",sp,10]);
+  // token 20
+  let tk=0;if(toks.length){tk=8;const L=leadTok||{};if(num(L.liq)>=20000&&num(L.v1)>=20000)tk+=6;else if(num(L.liq)>=10000)tk+=3;if(num(L.mcap)>0&&num(L.mcap)<5e6&&num(L.c1)>=0)tk+=6}
+  s+=tk;why.push(["Token",tk,20]);
+  const flags=[];
+  if(soc.length>=4&&echo>0.6){flags.push(["ECHO","w"]);s-=8}
+  if(soc.length>=4&&topShare>0.5){flags.push(["ONE VOICE","r"]);s-=12}
+  if(shill){flags.push(["SHILL","r"]);s-=10}
+  if(leadTok&&(num(leadTok.mcap)>20e6||num(leadTok.c24)>1000)){flags.push(["LATE","w"]);s-=5}
+  if(toks.length>=5)flags.push(["MANY COINS","w"]);
+  s=Math.round(clamp(s,0,100));
+  let stage="Fading",stc="st-fd";
+  if(accel>=1.5&&voices<6){stage="Emerging";stc="st-emg"}
+  else if(accel>=1.2){stage="Building";stc="st-bld"}
+  else if(accel>=0.7){stage="Peaking";stc="st-pk"}
+  const recent=soc.slice().sort((a,b)=>((b.k!=="rt")-(a.k!=="rt"))||((b.f||0)+(b.eng||0)*50)-((a.f||0)+(a.eng||0)*50)).slice(0,6);
+  return {id:lead,label,all,ps:[...c.ps],psSet:c.ps,voices,origAu,authors:au.sort((a,b)=>b.f-a.f),p1,r15,accel,reach,big,plats:[...plats],echo,topShare,toks,leadTok,first,score:s,why,flags,stage,stc,recent,launchN:ln.length,query,postsN:soc.length};
+}
+function searchQuery(terms){
+  const t=terms.slice().sort((a,b)=>(b.au.size+b.ln*.5)-(a.au.size+a.ln*.5))[0].t;
+  const tick=terms.find(e=>e.t[0]==="$");if(tick&&(tick.au.size+tick.ln*.5)>=2)return tick.t.slice(1);
+  return baseOf(t);
+}
+
+/* ---------- alerts ---------- */
+let actx=null;
+function beep(f){if(!sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f||660;o.type="triangle";g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.4)}catch(e){}}
+function toast(html){const d=document.createElement("div");d.className="toast";d.innerHTML=html;$("toasts").appendChild(d);setTimeout(()=>d.remove(),9000)}
+function notify(title,body){try{if("Notification" in window&&Notification.permission==="granted")new Notification(title,{body})}catch(e){}}
+let primed=false;
+function alertCheck(){
+  const lvl=num($("f-alert").value);const hot=new Set(),tok=new Set();
+  nars.forEach(n=>{if(n.score>=lvl&&n.stage!=="Fading"&&!n.flags.some(f=>f[0]==="ONE VOICE"||f[0]==="SHILL")){hot.add(n.id);
+      if(primed&&!lastHot.has(n.id)){toast("<b>"+esc(n.label)+"</b> is gaining consensus: "+n.voices+" voices, score "+n.score+".");notify("Narrative: "+n.label,Math.round(n.voices)+" voices · score "+n.score);beep(660)}}
+    if(n.score>=lvl-10&&n.toks.length){tok.add(n.id);
+      if(primed&&!lastTok.has(n.id)&&n.leadTok){toast("<b>Token spawned</b> for "+esc(n.label)+": $"+esc(n.leadTok.sym||"?")+" "+money(n.leadTok.mcap)+".");notify("Token spawned: "+n.label,"$"+(n.leadTok.sym||"?")+" "+money(n.leadTok.mcap));beep(990)}}});
+  lastHot=hot;lastTok=tok;store.set("hot",[...hot]);store.set("hottok",[...tok]);primed=true;
+}
+
+/* ---------- render ---------- */
+function passing(){
+  const view=$("f-view").value,q=$("f-q").value.trim().toLowerCase(),lvl=num($("f-alert").value);
+  return nars.filter(n=>{
+    if(view==="hot"&&n.score<lvl)return false;
+    if(view==="tok"&&!n.toks.length)return false;
+    if(view==="notok"&&n.toks.length)return false;
+    if(view==="emg"&&n.stage!=="Emerging")return false;
+    if(view==="watch"&&!watch.has(n.id))return false;
+    if(chip&&n.all.indexOf(chip)<0)return false;
+    if(q&&!(n.all.some(t=>t.indexOf(q)>=0)||n.toks.some(t=>t.ca===q||String(t.sym||"").toLowerCase()===q.replace(/^\$/,""))))return false;
+    return true});
+}
+const SRC={x:"X",truth:"TRUTH",tiktok:"TIKTOK",youtube:"YT",instagram:"IG",binance:"BINANCE",launch:"LAUNCH"};
+function srcHtml(n){return '<div class="srcs">'+n.plats.map(p=>'<span class="src '+esc(p)+'">'+esc(SRC[p]||p.toUpperCase())+"</span>").join("")+"</div>"}
+function flagHtml(n){return n.flags.length?'<div class="flags">'+n.flags.map(f=>'<span class="flag'+(f[1]==="w"?" w":"")+'">'+esc(f[0])+"</span>").join("")+"</div>":'<span class="foot">–</span>'}
+function tokHtml(n){const t=n.leadTok;if(!t)return '<span class="foot">none yet</span>';
+  return '<div class="tokcell"><span class="s">$'+esc(t.sym||"?")+(n.toks.length>1?' <span class="foot">+'+(n.toks.length-1)+"</span>":"")+'</span><span class="m">'+money(t.mcap)+(t.c1?' · <span class="'+(t.c1>=0?"up":"dn")+'">'+pct(t.c1)+"</span>":"")+"</span></div>"}
+function render(){
+  const list=passing();
+  list.sort((a,b)=>{const k=sortKey;let x,y;
+    if(k==="label"){x=a.label;y=b.label;return sortDir*x.localeCompare(y)}
+    if(k==="stage"){const o={Emerging:0,Building:1,Peaking:2,Fading:3};x=o[a.stage];y=o[b.stage]}
+    else if(k==="tok"){x=a.leadTok?num(a.leadTok.mcap)||1:0;y=b.leadTok?num(b.leadTok.mcap)||1:0}
+    else{x=a[k];y=b[k]}
+    return sortDir*((x>y)-(x<y))||b.score-a.score});
+  document.querySelectorAll("#thead th").forEach(th=>th.classList.toggle("sorted",th.dataset.k===sortKey));
+  const lvl=num($("f-alert").value);
+  // chips: fastest-rising single words
+  const cw=nars.slice().sort((a,b)=>b.accel*b.voices-a.accel*a.voices).slice(0,12);
+  $("chips").innerHTML='<span class="lbl">Rising</span>'+(cw.length?cw.map(n=>'<span class="chip'+(chip===n.id?" on":"")+'" data-w="'+esc(n.id)+'">'+esc(n.id)+"<b>"+Math.round(n.voices)+"</b></span>").join(""):'<span class="foot">Appear once posts come in</span>');
+  if(!list.length){
+    const msg=!nars.length?(posts.size||launches.size?"Nothing has reached "+$("f-minv").value+" voices in this window yet. Lower Min voices or widen Look back.":"Waiting for posts and launches…"):"No narratives match these filters.";
+    $("tbody").innerHTML='<tr><td colspan="13" class="empty">'+msg+"</td></tr>";$("cards").innerHTML='<div class="empty">'+msg+"</div>";return}
+  let rows="",cards="";
+  list.slice(0,60).forEach((n,i)=>{
+    const open=openId===n.id,w=watch.has(n.id),fresh=Date.now()-n.first<20*60e3;
+    const bar='<div class="score">'+n.score+'<div class="bar"><i style="width:'+n.score+"%;background:"+(n.score>=lvl?"var(--accent)":n.score>=lvl-15?"var(--hot)":"var(--faint)")+'"></i></div></div>';
+    const acts='<div class="rowacts"><button class="icon'+(w?" on":"")+'" data-watch="'+esc(n.id)+'" title="Watchlist" aria-label="Watchlist">'+(w?"★":"☆")+'</button><button class="icon" data-mute="'+esc(n.id)+'" title="Mute this word">Mute</button></div>';
+    rows+='<tr class="row'+(fresh?" fresh":"")+'" data-n="'+esc(n.id)+'"><td class="l">'+(i+1)+'</td><td class="l"><div class="nar"><span class="lab">'+esc(n.label)+'</span><span class="terms">'+esc(n.all.slice(0,8).join(", "))+'</span></div></td><td class="l"><span class="stage '+n.stc+'">'+n.stage+"</span></td><td>"+bar+"</td><td>"+(Math.round(n.voices*10)/10)+'</td><td>'+n.p1+'</td><td class="'+(n.accel>=1.5?"up":n.accel<0.7?"dn":"")+'">'+n.accel.toFixed(1)+"x</td><td>"+kfmt(n.reach)+"</td><td>"+srcHtml(n)+"</td><td>"+tokHtml(n)+"</td><td>"+ago(n.first)+"</td><td>"+flagHtml(n)+"</td><td>"+acts+"</td></tr>";
+    if(open)rows+='<tr class="drawer"><td colspan="13">'+drawer(n)+"</td></tr>";
+    cards+='<div class="card'+(fresh?" fresh":"")+'"><div class="chead" data-open="'+esc(n.id)+'" tabindex="0" role="button" aria-expanded="'+open+'"><div class="nar" style="flex:1"><span class="lab">'+esc(n.label)+'</span><span class="terms">'+esc(n.all.slice(0,6).join(", "))+'</span><div><span class="stage '+n.stc+'">'+n.stage+'</span></div></div><div class="bigscore">'+n.score+"<small>SCORE</small></div></div>"+
+      '<div class="cstats"><div class="cstat"><span>Voices</span>'+(Math.round(n.voices*10)/10)+'</div><div class="cstat"><span>Posts 1h</span>'+n.p1+'</div><div class="cstat"><span>Accel</span><span class="'+(n.accel>=1.5?"up":n.accel<0.7?"dn":"")+'">'+n.accel.toFixed(1)+'x</span></div><div class="cstat"><span>Reach</span>'+kfmt(n.reach)+'</div><div class="cstat"><span>Token</span>'+(n.leadTok?"$"+esc(n.leadTok.sym||"?")+" "+money(n.leadTok.mcap):"none yet")+'</div><div class="cstat"><span>First seen</span>'+ago(n.first)+"</div></div>"+
+      srcHtml(n).replace('class="srcs"','class="srcs" style="justify-content:flex-start"')+(n.flags.length?flagHtml(n):"")+
+      '<div class="cacts">'+acts.replace('class="rowacts"','class="rowacts" style="justify-content:flex-start"')+'<button class="btn" data-open="'+esc(n.id)+'">'+(open?"Close":"Details")+"</button></div>"+
+      (open?'<div class="drawerbox">'+drawer(n)+"</div>":"")+"</div>";
+  });
+  $("tbody").innerHTML=rows;$("cards").innerHTML=cards;
+}
+function drawer(n){
+  const why=n.why.map(w=>'<div class="kv"><span>'+w[0]+"</span><span>"+Math.round(w[1])+(w[2]?" / "+w[2]:"")+"</span></div>").join("");
+  const who=n.authors.slice(0,24).map(a=>'<a href="https://x.com/'+encodeURIComponent(a.a)+'" target="_blank" rel="noopener">@'+esc(a.a)+"<small>"+kfmt(a.f)+(a.c>1?" ·"+a.c:"")+"</small></a>").join("");
+  const ps=n.recent.map(p=>'<div class="post"><div class="meta"><span>@'+esc(p.a)+" · "+kfmt(p.f)+"</span><span>"+esc(SRC[p.plat]||p.plat)+(p.k!=="orig"?" "+p.k:"")+"</span><span>"+ago(p.t)+" ago</span>"+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">open ↗</a>':"")+"</div>"+esc(p.text.slice(0,280))+"</div>").join("")||'<span class="foot">Only launches so far, no posts.</span>';
+  const mrw=new Set(mrGet("watch",[]));
+  const toks=n.toks.slice(0,10).map(t=>{const tu=tradeUrl(t.ca);
+    return '<div class="trow"><div class="tn"><b>$'+esc(t.sym||"?")+"</b> "+esc((t.name||"").slice(0,28))+"<br>"+money(t.mcap)+" mcap · "+money(t.liq)+" liq"+(t.c1?' · 1h <span class="'+(t.c1>=0?"up":"dn")+'">'+pct(t.c1)+"</span>":"")+(t.created?" · "+ago(t.created)+" old":"")+(t.mentions?" · "+t.mentions+" post"+(t.mentions>1?"s":""):"")+'<div class="ca">'+esc(t.ca)+'</div></div><div class="tacts"><button class="icon copy" data-copy="'+esc(t.ca)+'">Copy CA</button>'+(tu?'<a class="icon trade" href="'+esc(tu)+'" target="_blank" rel="noopener">Trade</a>':"")+'<a class="icon" href="https://rugcheck.xyz/tokens/'+encodeURIComponent(t.ca)+'" target="_blank" rel="noopener">RugCheck</a><a class="icon" href="https://dexscreener.com/solana/'+encodeURIComponent(t.ca)+'" target="_blank" rel="noopener">Chart</a><button class="icon'+(mrw.has(t.ca)?" on":"")+'" data-mrw="'+esc(t.ca)+'">'+(mrw.has(t.ca)?"★ In Meme Radar":"☆ Meme Radar")+"</button></div></div>"}).join("")||'<span class="foot">No Solana coin found for this yet. Searched DexScreener for "'+esc(n.query)+'".</span>';
+  return '<div class="dgrid"><div class="dcard"><h4>Why this score</h4>'+why+'<div class="kv"><span>Original-post accounts</span><span>'+n.origAu+'</span></div><div class="kv"><span>Posts / launches</span><span>'+n.postsN+" / "+n.launchN+'</span></div><div class="kv"><span>Retweet share</span><span>'+Math.round(n.echo*100)+'%</span></div><div class="kv"><span>Last 15 min</span><span>'+n.r15+' posts</span></div><div class="kv"><span>100K+ accounts</span><span>'+n.big+'</span></div></div>'+
+    '<div class="dcard wide"><h4>Coins tied to it</h4>'+toks+'</div><div class="dcard wide"><h4>Top posts</h4>'+ps+'</div><div class="dcard"><h4>Who\'s talking</h4><div class="who">'+(who||'<span class="foot">Launches only</span>')+"</div></div></div>";
+}
+
+/* ---------- loop ---------- */
+let schedT=null;
+function schedule(ms){if(schedT)return;schedT=setTimeout(()=>{schedT=null;refresh(false)},ms||1000)}
+let busy=false,lastSearch=0;
+async function refresh(full){
+  if(busy)return;busy=true;
+  try{
+    if(full)await pollLaunches();
+    analyze();
+    // prices for coins dropped in posts, and token searches for the top narratives
+    const now=Date.now();
+    const cas=[];nars.slice(0,25).forEach(n=>n.toks.forEach(t=>{if(!t.priced||now-t.priced>90e3)cas.push(t.ca)}));
+    if(cas.length)await priceCAs(cas);
+    if(full||now-lastSearch>60e3){lastSearch=now;await searchTokens(nars.filter(n=>n.score>=30).slice(0,8))}
+    analyze();
+    alertCheck();
+    const s=nars.length;$("st-time").textContent="Updated "+new Date().toLocaleTimeString()+" · "+[...posts.values()].filter(p=>now-p.t<=num($("f-win").value)*60000).length+" posts · "+s+" narratives";
+    render();
+    if(full)save();
+  }catch(e){console.error(e)}
+  finally{busy=false}
+}
+function save(){
+  const now=Date.now();
+  const ps=[...posts.values()].filter(p=>now-p.t<KEEP).sort((a,b)=>b.t-a.t).slice(0,2500).map(p=>{const o=Object.assign({},p);delete o.terms;return o});
+  posts=new Map(ps.map(p=>[p.id,p]));
+  const ls=[...launches.values()].filter(l=>now-l.seen<KEEP).sort((a,b)=>b.seen-a.seen).slice(0,1200).map(l=>{const o=Object.assign({},l);delete o.terms;return o});
+  launches=new Map(ls.map(l=>[l.ca,l]));
+  store.set("posts",ps);store.set("launch",ls);store.set("tf",termFirst);
+}
+setInterval(()=>refresh(true),60000);
+setInterval(()=>{if(dirty){dirty=false;schedule(500)}},10000);
+setInterval(render,30000);
+
+/* ---------- events ---------- */
+function copyAddr(btn,a){
+  const done=()=>{const old=btn.textContent;btn.textContent="Copied ✓";toast("<b>Address copied.</b> Paste it into FOMO's search.");setTimeout(()=>{btn.textContent=old},1800)};
+  const fallback=()=>{const ta=document.createElement("textarea");ta.value=a;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,a.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();ok?done():toast("Couldn't copy automatically. Address: <span class=\"ca\">"+esc(a)+"</span>")};
+  try{navigator.clipboard.writeText(a).then(done,fallback)}catch(err){fallback()}
+}
+function onClick(e){
+  const c=e.target.closest("[data-copy]");if(c){e.stopPropagation();copyAddr(c,c.dataset.copy);return}
+  const w=e.target.closest("[data-watch]");if(w){e.stopPropagation();const id=w.dataset.watch;watch.has(id)?watch.delete(id):watch.add(id);store.set("watch",[...watch]);render();return}
+  const mu=e.target.closest("[data-mute]");if(mu){e.stopPropagation();const id=baseOf(mu.dataset.mute);const cur=$("f-mute").value.trim();$("f-mute").value=(cur?cur+", ":"")+id;store.set("f-mute",$("f-mute").value);toast("Muted <b>"+esc(id)+"</b>. Undo it in Settings.");refresh(false);return}
+  const mr=e.target.closest("[data-mrw]");if(mr){e.stopPropagation();const s=new Set(mrGet("watch",[]));const a=mr.dataset.mrw;s.has(a)?s.delete(a):s.add(a);try{localStorage.setItem("mr_watch",JSON.stringify([...s]))}catch(err){}toast(s.has(a)?"<b>Added to Meme Radar's watchlist</b> on this device.":"Removed from Meme Radar's watchlist.");render();return}
+  if(e.target.closest("a"))return;
+  const o=e.target.closest("[data-open]");if(o){openId=openId===o.dataset.open?null:o.dataset.open;render();return}
+  const row=e.target.closest("tr.row");if(!row)return;openId=openId===row.dataset.n?null:row.dataset.n;render();
+}
+$("tbody").addEventListener("click",onClick);$("cards").addEventListener("click",onClick);
+$("cards").addEventListener("keydown",e=>{const o=e.target.closest(".chead[data-open]");if(o&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openId=openId===o.dataset.open?null:o.dataset.open;render()}});
+$("thead").addEventListener("click",e=>{const th=e.target.closest("th[data-k]");if(!th)return;const k=th.dataset.k;if(k==="rank"){sortKey="score";sortDir=-1}else if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=(k==="label"||k==="stage"||k==="first")?1:-1}render()});
+$("chips").addEventListener("click",e=>{const c=e.target.closest("[data-w]");if(!c)return;chip=chip===c.dataset.w?null:c.dataset.w;render()});
+["f-view","f-alert"].forEach(id=>$(id).addEventListener("input",()=>{store.set(id,$(id).value);render()}));
+["f-win","f-minv","f-src"].forEach(id=>$(id).addEventListener("change",()=>{store.set(id,$(id).value);refresh(id==="f-src")}));
+$("f-mute").addEventListener("change",()=>{store.set("f-mute",$("f-mute").value);posts.forEach(p=>delete p.terms);refresh(false)});
+$("f-q").addEventListener("input",render);
+$("b-scan").addEventListener("click",()=>refresh(true));
+$("b-sound").addEventListener("click",()=>{sound=!sound;$("b-sound").textContent=sound?"Sound on":"Sound off";$("b-sound").setAttribute("aria-pressed",sound);$("b-sound").classList.toggle("on",sound);if(sound)beep(660)});
+$("b-notify").addEventListener("click",async()=>{if(!("Notification" in window)){toast("This browser doesn't support desktop alerts. Use Sound instead.");return}const p=await Notification.requestPermission();$("b-notify").classList.toggle("on",p==="granted");toast(p==="granted"?"Desktop alerts on.":"Alerts were blocked in browser settings.")});
+$("f-jwt").value=jwt()?"••••••••••":"";
+$("b-j7").addEventListener("click",()=>{
+  let v=$("f-jwt").value.trim().replace(/^bearer\s+/i,"").replace(/^"|"$/g,"");
+  if(v&&v!=="••••••••••"){if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v)){j7msg("That doesn't look like a J7 token (it should start with eyJ and have two dots).",false);return}
+    try{localStorage.setItem("nr_jwt",v)}catch(e){}$("f-jwt").value="••••••••••"}
+  store.set("f-host",$("f-host").value);j7Connect();
+});
+$("f-jwt").addEventListener("focus",()=>{if($("f-jwt").value==="••••••••••")$("f-jwt").value=""});
+$("b-j7off").addEventListener("click",()=>{j7Disconnect(false)});
+$("b-synclink").addEventListener("click",()=>{
+  const s={v:1,watch:[...watch]};SETTINGS.forEach(id=>{s[id]=$(id).value});
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const link=location.origin+location.pathname+"#s="+code;
+  const done=()=>{$("b-synclink").textContent="Link copied ✓";toast("<b>Settings link copied.</b> Open it on your other device.");setTimeout(()=>{$("b-synclink").textContent="Copy settings link"},2000)};
+  try{navigator.clipboard.writeText(link).then(done,()=>{$("sync-msg").innerHTML='Copy this link: <span class="ca">'+esc(link)+"</span>"})}catch(e){$("sync-msg").innerHTML='Copy this link: <span class="ca">'+esc(link)+"</span>"}
+});
+$("b-paste").addEventListener("click",()=>{const m=String($("f-paste").value).match(/#s=([A-Za-z0-9_-]+)/);if(!m){$("paste-msg").textContent="That isn't a Narrative Radar settings link.";return}
+  try{applyCode(m[1]);$("paste-msg").textContent="Loaded ✓";$("f-paste").value="";refresh(true)}catch(e){$("paste-msg").textContent="Couldn't read that link. Copy a fresh one."}});
+
+/* start */
+setStatus("st-j7",null,"");setStatus("st-launch",null,"");
+render();
+j7Connect();
+refresh(true);
+window.__nr={ingest,onMeta,analyze:()=>{analyze();return nars},termsOf,refresh,get nars(){return nars}};
+})();
+</script>
+</body>
+</html>
