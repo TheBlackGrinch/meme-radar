@@ -153,6 +153,8 @@ details.settings summary{cursor:pointer;font:600 12px var(--mono);color:var(--di
   #b-scan{grid-column:1/-1;padding:11px}
   .toastbox{left:max(16px,env(safe-area-inset-left,0px));max-width:none}
 }
+/* Version badge */
+.ver{font:600 12px var(--mono);color:var(--accent);border:1px solid rgba(77,255,176,.5);border-radius:999px;padding:3px 9px;vertical-align:middle;margin-left:6px;white-space:nowrap;letter-spacing:0}
 /* Clan check */
 .clan{font:600 11px var(--mono);padding:2px 6px;border-radius:4px;border:1px solid var(--line);color:var(--faint);white-space:nowrap;display:inline-block}
 .clan.g{color:var(--accent);border-color:rgba(77,255,176,.5);background:rgba(77,255,176,.07)}
@@ -175,7 +177,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar</h1>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v5 · Dec 1</span></h1>
       <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
@@ -299,7 +301,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01e (track record)</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v5 (Dec 1): Track record</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
