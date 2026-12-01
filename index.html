@@ -217,6 +217,9 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
         <button class="btn" id="b-synclink" type="button">Copy settings link</button>
         <span class="foot" id="sync-msg">Opens Meme Radar on another device with your filters, alert level, trade link and watchlist.</span>
       </div>
+      <div class="ctl"><label for="f-paste">Got a settings link? Paste it here (use this in the home-screen app)</label>
+        <input id="f-paste" type="text" placeholder="https://theblackgrinch.github.io/meme-radar/#s=…" autocomplete="off" spellcheck="false" style="background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;font:16px var(--mono)"></div>
+      <div class="setrow"><button class="btn primary" id="b-paste" type="button">Load these settings</button><span class="foot" id="paste-msg"></span></div>
     </div>
   </details>
 
@@ -287,7 +290,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01c (Auto roster)</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01d (paste settings)</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -314,6 +317,12 @@ SETTINGS.forEach(id=>{const v=store.get(id,null);if(v!=null)$(id).value=v;});
 /* one-time: older versions defaulted to paid clan lookups; switch every device to roster-only */
 if(!store.get("mig_roster1",null)){store.set("f-clanmode","roster");$("f-clanmode").value="roster";store.set("mig_roster1",1)}
 /* A settings link (#s=...) from another device overrides local settings once, then is cleared from the address bar */
+function applySettingsCode(code){
+  const json=decodeURIComponent(escape(atob(code.replace(/-/g,"+").replace(/_/g,"/"))));
+  const s=JSON.parse(json);
+  SETTINGS.forEach(id=>{if(s[id]==null)return;if(id==="f-clanmode"&&!(s.v>=2))return;store.set(id,String(s[id]))});
+  if(Array.isArray(s.watch)){const w=new Set(store.get("watch",[]));s.watch.filter(a=>typeof a==="string"&&/^[1-9A-HJ-NP-Za-km-z]{32,48}$/.test(a)).forEach(a=>w.add(a));store.set("watch",[...w])}
+}
 (function applySyncLink(){
   const m=location.hash.match(/^#s=([A-Za-z0-9_-]+)/);if(!m)return;
   try{
@@ -827,6 +836,13 @@ $("f-q").addEventListener("input",render);
 $("f-int").addEventListener("change",()=>{store.set("f-int",$("f-int").value);schedule()});
 $("b-scan").addEventListener("click",scan);
 $("b-clan").addEventListener("click",clanScan);
+$("b-paste").addEventListener("click",()=>{
+  const v=($("f-paste").value||"").trim();const m=v.match(/#s=([A-Za-z0-9_-]+)/)||v.match(/^([A-Za-z0-9_-]{20,})$/);
+  if(!m){$("paste-msg").textContent="That doesn't look like a settings link. It should contain #s= followed by a long code.";return}
+  try{applySettingsCode(m[1]);store.set("pasted_ok",1);$("paste-msg").textContent="Loaded. Reloading…";setTimeout(()=>location.reload(),400)}
+  catch(e){$("paste-msg").textContent="That settings link couldn't be read. Copy it again, making sure you get the whole thing."}
+});
+if(store.get("pasted_ok",null)){store.set("pasted_ok",null);setTimeout(()=>toast("<b>Settings loaded</b> from your link."),300)}
 $("b-auto").addEventListener("click",()=>autoRoster(false));
 autoInfo();
 try{$("f-fkey").value=localStorage.getItem("mr_fomokey")||""}catch(e){}
