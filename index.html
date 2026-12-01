@@ -248,6 +248,15 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     </div>
   </details>
 
+  <details class="settings" id="trackset">
+    <summary>Track record: how Meme Radar's picks actually did</summary>
+    <div class="setgrid">
+      <p>Every coin that passes your filters is logged the first time it shows up, with its score, stage and clan rating at that moment. Later, Meme Radar pulls its price chart and records how high it went within 1h, 6h and 24h, and whether it died. <b>Runner</b> = hit 2x within 24h. <b>Died</b> = down 70%+ at the 24h mark. It only logs while the page is open, so leaving it open on your computer works best. Give it a few days and 50+ coins before trusting the numbers.</p>
+      <div class="clanbar"><button class="btn" id="b-trcopy" type="button">Copy results for Claude</button><button class="btn" id="b-trclear" type="button">Reset log</button><span id="tr-msg"></span></div>
+      <div id="tr-out"></div>
+    </div>
+  </details>
+
   <div class="chips" id="chips"><span class="lbl">Hot narratives</span><span class="foot">Appear after the first scan</span></div>
 
   <div class="tablebox">
@@ -290,7 +299,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01d (paste settings)</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Version 2026-12-01e (track record)</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
@@ -482,6 +491,8 @@ async function scan(){
   tokens.forEach(evaluate);
   scanCount++;
   alertCheck();
+  try{trRecord()}catch(e){}
+  trOutcomes();
   $("st-time").textContent=(gtOk||dsOk?"Scanned ":"Scan failed ")+new Date().toLocaleTimeString()+" · "+tokens.size+" tokens";
   scanning=false;$("b-scan").textContent="Scan now";
   render();
@@ -800,6 +811,85 @@ async function autoRoster(quiet){
   }finally{btn.disabled=false;btn.textContent="Auto-build roster"}
 }
 
+/* ---------- track record (forward test) ---------- */
+let trLog=store.get("trlog",[]);let trBusy=false;
+const TR_MAX=2500,TR_DAY=864e5;
+function trSave(){if(trLog.length>TR_MAX)trLog=trLog.slice(-TR_MAX);store.set("trlog",trLog)}
+function trRecord(){
+  const lvl=num($("f-alert").value);const have=new Set(trLog.map(r=>r.a));let added=0;
+  passing().forEach(t=>{
+    if(have.has(t.addr)||!t.price||!t.pair||added>=60)return;added++;
+    const cr=clanRes.get(t.addr);const cg=cr&&!cr.running&&!cr.err?rate(cr).c||"n":"";
+    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"?1:0,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" ")});
+  });
+  // attach clan ratings that came in within 1h of logging
+  trLog.forEach(r=>{if(r.cl)return;const cr=clanRes.get(r.a);if(cr&&!cr.running&&!cr.err&&cr.ts-r.t0<36e5)r.cl=rate(cr).c||"n"});
+  if(added)trSave();
+}
+async function trOutcomes(){
+  if(trBusy)return;trBusy=true;
+  try{
+    const now=Date.now();
+    const due=trLog.filter(r=>!r.done&&now-r.t0>36e5&&(!r.chk||now-r.chk>(now-r.t0>TR_DAY?6e5:18e5))).sort((a,b)=>a.t0-b.t0).slice(0,6);
+    for(const r of due){
+      r.chk=now;
+      try{
+        const j=await getJSON(GT+"/pools/"+encodeURIComponent(r.p)+"/ohlcv/minute?aggregate=15&limit=1000&currency=usd");
+        const list=(j&&j.data&&j.data.attributes&&j.data.attributes.ohlcv_list)||[];
+        const t0s=r.t0/1000;const c=list.filter(k=>k[0]>=t0s-900).sort((a,b)=>a[0]-b[0]);
+        if(!c.length){if(now-r.t0>3*TR_DAY)r.done=1;continue}
+        const hi=h=>{let m=0;c.forEach(k=>{if(k[0]<=t0s+h*3600)m=Math.max(m,k[2])});return m/r.p0};
+        r.h1=+hi(1).toFixed(2);r.h6=+hi(6).toFixed(2);r.h24=+hi(24).toFixed(2);
+        let lo=1e18;c.forEach(k=>{if(k[0]<=t0s+86400)lo=Math.min(lo,k[3])});r.lo=+(lo/r.p0).toFixed(2);
+        const last=c.filter(k=>k[0]<=t0s+86400).pop();r.cl24=last?+(last[4]/r.p0).toFixed(2):0;
+        if(now-r.t0>=TR_DAY)r.done=1;
+      }catch(e){if(now-r.t0>3*TR_DAY)r.done=1}
+      await sleep(2500);
+    }
+    trSave();
+  }finally{trBusy=false}
+  trRender();
+}
+function trStats(rows){
+  const g=rows.filter(r=>r.h24);const n=g.length;if(!n)return null;
+  const run=g.filter(r=>r.h24>=2).length,big=g.filter(r=>r.h24>=5).length,quick=g.filter(r=>r.h1>=1.5).length;
+  const died=g.filter(r=>r.done&&r.cl24&&r.cl24<=.3).length;
+  const med=[...g.map(r=>r.h24)].sort((a,b)=>a-b)[Math.floor(n/2)];
+  return {n,run:run/n,big:big/n,quick:quick/n,died:died/n,med};
+}
+function trGroups(){
+  const L=trLog;const band=(v,cuts,labels)=>{for(let i=0;i<cuts.length;i++)if(v<cuts[i])return labels[i];return labels[labels.length-1]};
+  const G=[["Everything logged (baseline)",L],["Alerts (score ≥ your alert level)",L.filter(r=>r.al)]];
+  [["Score",r=>band(r.sc,[50,70,85],["under 50","50–69","70–84","85+"])],
+   ["Stage",r=>r.st],
+   ["Clan rating",r=>({g:"green",y:"yellow",r:"red",n:"no clan"})[r.cl]||"not checked"],
+   ["Market cap",r=>band(r.mc,[1e5,3e5,1e6,3e6],["under $100K","$100–300K","$300K–1M","$1–3M","$3M+"])],
+   ["Liquidity",r=>band(r.lq,[1e4,25e3,1e5],["under $10K","$10–25K","$25–100K","$100K+"])],
+   ["Coin age",r=>band(r.age,[60,360,1440],["under 1h","1–6h","6–24h","over 1 day"])],
+   ["Already up in last 1h",r=>band(r.c1,[25,100,300],["under 25%","25–100%","100–300%","300%+"])],
+   ["Acceleration",r=>band(r.ac,[1.5,3],["under 1.5x","1.5–3x","3x+"])]
+  ].forEach(([name,fn])=>{const m={};L.forEach(r=>{const k=fn(r);(m[k]=m[k]||[]).push(r)});Object.keys(m).forEach(k=>G.push([name+": "+k,m[k]]))});
+  return G;
+}
+function trRender(){
+  const out=$("tr-out");if(!out)return;
+  const graded=trLog.filter(r=>r.h24).length,pending=trLog.length-graded;
+  $("tr-msg").textContent=trLog.length+" coins logged · "+graded+" graded · "+pending+" waiting"+(trLog.length?" · since "+new Date(trLog[0].t0).toLocaleDateString():"");
+  const base=trStats(trLog);
+  if(!base){out.innerHTML='<p class="foot">No results yet. Coins get their first grade 1 hour after they\'re logged.</p>';return}
+  const rows=trGroups().map(([k,rs])=>{const st=trStats(rs);if(!st)return "";const lift=base.run?st.run/base.run:0;
+    return "<tr><td>"+esc(k)+"</td><td>"+st.n+'</td><td class="'+(lift>=1.3&&st.n>=10?"up":lift<=.7&&st.n>=10?"dn":"")+'">'+(st.run*100).toFixed(0)+"%</td><td>"+(st.big*100).toFixed(0)+"%</td><td>"+(st.quick*100).toFixed(0)+"%</td><td>"+st.med.toFixed(2)+"x</td><td>"+(st.died*100).toFixed(0)+"%</td></tr>"}).join("");
+  const recent=trLog.filter(r=>r.al&&r.h24).slice(-12).reverse().map(r=>"<tr><td>"+esc(r.s)+"</td><td>"+r.sc+"</td><td>"+money(r.mc)+"</td><td>"+(r.h1||0)+"x</td><td>"+(r.h6||0)+"x</td><td class=\""+(r.h24>=2?"up":"")+"\">"+r.h24+"x</td><td class=\""+(r.cl24&&r.cl24<=.3?"dn":"")+"\">"+(r.cl24||"–")+"x</td></tr>").join("");
+  out.innerHTML='<div class="cwrap"><table class="ctable"><tr><th>Group</th><th>Coins</th><th>Runner 2x</th><th>5x</th><th>+50% in 1h</th><th>Median best</th><th>Died</th></tr>'+rows+"</table></div>"+
+    '<p class="foot">Green = this group produced runners at 1.3x+ the baseline rate (10+ coins). Red = 0.7x or worse. "Median best" is the typical highest point within 24h vs. the price when logged; real trades get less.</p>'+
+    (recent?'<h4 style="margin:14px 0 4px;font:600 10px var(--mono);color:var(--faint)">RECENT ALERTS</h4><div class="cwrap"><table class="ctable"><tr><th>Coin</th><th>Score</th><th>Mcap</th><th>Best 1h</th><th>Best 6h</th><th>Best 24h</th><th>At 24h</th></tr>'+recent+"</table></div>":"");
+}
+function trExport(){
+  const head="symbol,addr,logged,score,stage,mcap,liq,age_min,chg1h,accel,buy_sell,buyers1h,alert,clan,flags,best1h,best6h,best24h,low24h,at24h";
+  const lines=trLog.map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||""].join(","));
+  return "Meme Radar track record ("+new Date().toLocaleString()+")\n"+head+"\n"+lines.join("\n");
+}
+
 /* ---------- events ---------- */
 function copyAddr(btn,a){
   const done=()=>{const old=btn.textContent;btn.textContent="Copied ✓";toast("<b>Address copied.</b> Paste it into FOMO's search.");setTimeout(()=>{btn.textContent=old},1800)};
@@ -836,6 +926,11 @@ $("f-q").addEventListener("input",render);
 $("f-int").addEventListener("change",()=>{store.set("f-int",$("f-int").value);schedule()});
 $("b-scan").addEventListener("click",scan);
 $("b-clan").addEventListener("click",clanScan);
+$("b-trcopy").addEventListener("click",async()=>{const txt=trExport();
+  try{await navigator.clipboard.writeText(txt);$("b-trcopy").textContent="Copied ✓";setTimeout(()=>$("b-trcopy").textContent="Copy results for Claude",2000)}
+  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.className="roster";ta.style.minHeight="160px";$("tr-out").prepend(ta);ta.select();$("tr-msg").textContent="Copy didn't work automatically. Select the text in the box and copy it."}});
+$("b-trclear").addEventListener("click",()=>{if($("b-trclear").dataset.sure){trLog=[];trSave();trRender();$("b-trclear").textContent="Reset log";delete $("b-trclear").dataset.sure}else{$("b-trclear").dataset.sure=1;$("b-trclear").textContent="Tap again to erase the log";setTimeout(()=>{delete $("b-trclear").dataset.sure;$("b-trclear").textContent="Reset log"},4000)}});
+trRender();
 $("b-paste").addEventListener("click",()=>{
   const v=($("f-paste").value||"").trim();const m=v.match(/#s=([A-Za-z0-9_-]+)/)||v.match(/^([A-Za-z0-9_-]{20,})$/);
   if(!m){$("paste-msg").textContent="That doesn't look like a settings link. It should contain #s= followed by a long code.";return}
