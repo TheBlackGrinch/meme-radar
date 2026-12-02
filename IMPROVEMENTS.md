@@ -30,3 +30,9 @@ Rule: only change the score when a group has 30+ graded coins and a clear gap vs
 10. **Liquidity health**: liquidity rising with price (good) vs. flat while mcap balloons (thin, easy to dump).
 11. **Volume quality**: average trade size and repeat-wallet share, to filter wash/bot volume.
 12. **Exit plan stats**: from the log, typical time from alert to peak, to set take-profit timing.
+
+
+## Narrative check (added v10, testing)
+- Every coin gets a story verdict: for (2+ accounts on a specific story), shill (against), fading (against), launch swarm, weak, or none. Logged in Track record with the story score, account count, whether J7 was live, and whether the story formed after the coin was logged.
+- The verdict is shown but NOT added to the score yet. Turn on the points (+2 to +10 for, -8 shill, -3 fading) only if "on a live story (for)" shows a clear runner-rate lift over "no story (J7 live)" with 30+ graded coins in each.
+- Only compare "no story (J7 live)" rows; "J7 off" rows can't see posts.
