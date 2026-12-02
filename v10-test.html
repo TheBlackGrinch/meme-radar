@@ -428,7 +428,7 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
       <li><b>Token (20)</b>: a Solana coin exists for it, with more points if it has real liquidity and isn't already huge.</li>
     </ul>
     <p>Stages: <b>Emerging</b>, <b>Building</b>, <b>Peaking</b>, <b>Fading</b>. <b>Swarm</b> means 3+ coins launched on the same theme but nobody is posting about it yet. That's often the earliest sign, and also often just copycats.</p>
-    <p><b>On the Coins tab</b>, every coin is checked against these stories. <b>STORY</b> (green): it matches a story several accounts are posting about. <b>SWARM</b>: it's one of several coins on a theme with no posts yet. <b>SHILL STORY</b> (red): the only "story" is one account pushing it. <b>STORY FADING</b>: the story is slowing down. No match costs nothing, since most runners have no story. For now these are shown and logged in Track record but don't change the score, until the results show they actually help.</p>
+    <p><b>On the Coins tab</b>, every coin is checked against these stories. <b>STORY</b> (green): it matches a story several accounts are posting about. <b>SWARM</b>: it's one of several coins on a theme with no posts yet. <b>SHILL STORY</b> (red): the only "story" is one account pushing it. <b>STORY?</b>: only one account, or only a common word (like "build" or "house") links the posts. <b>STORY FADING</b>: the story is slowing down. No match costs nothing, since most runners have no story. For now these are shown and logged in Track record but don't change the score, until the results show they actually help.</p>
   </details>
   </div>
 
@@ -484,7 +484,7 @@ function tradeUrl(addr){const tpl=String(mr.get("f-trade","")||"").trim();if(!tp
 
 /* ---------- words ---------- */
 const STOP=new Set(("the and for are but not you your yours all any can had her was one our out day get has him his how man new now old see two way who boy did its let put say she too use that with have this will from they know want been good much some time very when come here just like long make many more only over such take than them well were what into year then also back after first even give most these think where which while about would there their other could people really because those being doing going still every never should said says thing things sure yeah okay lol lmao omg wtf idk tbh imo ngl fyi btw dont cant wont didnt doesnt isnt arent wasnt thats whats theres heres youre theyre ive youve weve ill youll hes shes lets gonna wanna gotta got yes yet via amp http https www com today tonight tomorrow yesterday week weeks month months hour hours minute minutes ago soon right left big small huge best better worst great nice cool bad real fake free full next last same able done again always already literally actually probably maybe something nothing everything anything someone everyone anyone time times life world thanks thank please check look looking watch watching need needs keep made making getting buy buying bought sell selling sold hold holding send sending sent pump pumping pumped dump dumping moon mooning ape aped aping chart charts token tokens coin coins crypto cryptos memecoin memecoins meme memes sol solana eth ethereum btc bitcoin usd usdc usdt bnb base chain chains market markets mcap cap price prices trade trading trader traders volume liquidity launch launched launching dev devs wallet wallets contract address dex dexscreener pumpfun bonk raydium jupiter gmgn axiom photon bullx fomo telegram twitter tweet tweets post posts thread follow following followers retweet reply gm gn gmi ngmi wagmi lfg ser fren frens anon degen degens alpha beta call calls play plays bag bags entry exit profit profits loss nfa dyor ath atl bull bullish bear bearish long short rug rugs rugged scam safe win wins winning lose run runner runners green red up down top bottom million billion thousand percent "+
- "died dies dead death deaths dying passed passes away rip rest peace aged age years breaking update updates report reports reported reportedly announced announces announce announcement confirms confirmed confirm official officially alert alerts news live video statement according source sources amid following during says saying told tells asks asked calls called latest exclusive developing urgent watch just dropped drops drop shares shared sharing").split(" "));
+ "died dies dead death deaths dying passed passes away rip rest peace aged age years breaking update updates report reports reported reportedly announced announces announce announcement confirms confirmed confirm official officially alert alerts news live video statement according source sources amid following during says saying told tells asks asked calls called latest exclusive developing urgent watch just dropped drops drop shares shared sharing before inu wif greatest ever biggest huge").split(" "));
 let MUTE=new Set();
 const canon=w=>w.replace(/(.)\1+/g,"$1");
 function disp(k,w){if(!DISP.has(k)){DISP.set(k,w);if(DISP.size>6000){const a=[...DISP.keys()].slice(0,1000);a.forEach(x=>DISP.delete(x))}}}
@@ -499,7 +499,7 @@ function termsOf(text){
   let prev=null;
   for(const w of words){
     const ok=w.length>=3&&w.length<=24&&!STOP.has(w)&&!/^\d+[a-z]{0,2}$/.test(w);
-    if(ok){const k=canon(w);disp(k,w);out.add(k);if(prev)out.add(prev+" "+k);prev=k}else prev=null;
+    if(ok){const k=canon(w);disp(k,w);out.add(k);if(prev&&prev!==k)out.add(prev+" "+k);prev=k}else prev=null;
   }
   return [...out].slice(0,48);
 }
@@ -691,7 +691,8 @@ function measure(c,byId,now){
   if(soc.length>=4&&topShare>0.5){flags.push(["ONE VOICE","r"]);s-=12}
   if(shill){flags.push(["SHILL","r"]);s-=10}
   if(leadTok&&(num(leadTok.mcap)>20e6||num(leadTok.c24)>1000)){flags.push(["LATE","w"]);s-=5}
-  if(toks.length>=5)flags.push(["MANY COINS","w"]);
+  if(toks.length>=10)flags.push(["MANY COINS","w"]);
+  if(soc.length&&!c.terms.some(e=>(e.t.indexOf(" ")>0||e.t[0]==="$")&&e.au.size>=2))flags.push(["VAGUE","w"]);
   s=Math.round(clamp(s,0,100));
   let stage="Fading",stc="st-fd";
   if(swarm){stage="Swarm";stc="st-swm"}
@@ -699,7 +700,8 @@ function measure(c,byId,now){
   else if(accel>=1.2){stage="Building";stc="st-bld"}
   else if(accel>=0.7){stage="Peaking";stc="st-pk"}
   const recent=soc.slice().sort((a,b)=>((b.k!=="rt")-(a.k!=="rt"))||((b.f||0)+(b.eng||0)*50)-((a.f||0)+(a.eng||0)*50)).slice(0,6);
-  return {id:c.terms[0].t,label:L.label,all:L.all,core:L.core,ps:[...c.ps],psSet:c.ps,caSet:new Set(cas.keys()),voices,socAu:au.length,origAu,authors:au.sort((a,b)=>b.f-a.f),p1,r15,accel,reach,big,plats:[...plats],echo,topShare,toks,leadTok,first,score:s,why,flags,stage,stc,recent,launchN:ln.length,query,postsN:soc.length,swarm};
+  const solid=c.terms.some(e=>(e.t.indexOf(" ")>0||e.t[0]==="$")&&e.au.size>=2);
+  return {id:c.terms[0].t,solid,label:L.label,all:L.all,core:L.core,ps:[...c.ps],psSet:c.ps,caSet:new Set(cas.keys()),voices,socAu:au.length,origAu,authors:au.sort((a,b)=>b.f-a.f),p1,r15,accel,reach,big,plats:[...plats],echo,topShare,toks,leadTok,first,score:s,why,flags,stage,stc,recent,launchN:ln.length,query,postsN:soc.length,swarm};
 }
 function searchQuery(terms){
   const v=e=>e.au.size+e.ln*.5;const tick=terms.find(e=>e.t[0]==="$"&&v(e)>=2);if(tick)return tick.t.slice(1);
@@ -723,7 +725,8 @@ function judge(t){
   if(bad&&named){dir="a";pts=-8;text="Only pushed by "+(n.authors[0]?"@"+n.authors[0].a:"one account")+" (shill pattern)"}
   else if(n.swarm){dir="s";text=n.launchN+" coins launched on this theme, no posts yet"}
   else if(n.stage==="Fading"){dir="fd";pts=-3;text="Story is fading ("+n.accel.toFixed(1)+"x pace)"}
-  else if(n.socAu>=2){dir="f";pts=Math.round(clamp(n.score/10,2,10));text=n.socAu+" accounts posting, "+n.stage.toLowerCase()}
+  else if(n.socAu>=2&&n.solid){dir="f";pts=Math.round(clamp(n.score/10,2,10));text=n.socAu+" accounts posting, "+n.stage.toLowerCase()}
+  else if(n.socAu>=2){dir="w";text="Only a common word links these posts, not a clear story"}
   else{dir="w";text="Only one account posting so far"}
   return {dir,pts,text,id:n.id,label:n.label,score:n.score,voices:n.socAu,stage:n.stage,named,n};
 }
@@ -732,9 +735,9 @@ function judge(t){
 function alertCheck(){
   const lvl=num(($("n-alert")||{}).value||65);const hot=new Set(),tok=new Set();
   nars.forEach(n=>{
-    if(!n.swarm&&n.score>=lvl&&n.stage!=="Fading"&&!n.flags.some(f=>f[0]==="ONE VOICE"||f[0]==="SHILL")){hot.add(n.id);
+    if(!n.swarm&&n.solid&&n.score>=lvl&&n.stage!=="Fading"&&!n.flags.some(f=>f[0]==="ONE VOICE"||f[0]==="SHILL")){hot.add(n.id);
       if(primed&&!lastHot.has(n.id)){hooks.toast("<b>Story: "+esc(n.label)+"</b> is gaining consensus: "+n.socAu+" accounts, score "+n.score+".");hooks.beep()}}
-    if(!n.swarm&&n.score>=lvl-10&&n.toks.length){tok.add(n.id);
+    if(!n.swarm&&n.solid&&n.score>=lvl-10&&n.toks.length){tok.add(n.id);
       if(primed&&!lastTok.has(n.id)&&n.leadTok){hooks.toast("<b>Token spawned</b> for "+esc(n.label)+": $"+esc(n.leadTok.sym||"?")+" "+money(n.leadTok.mcap)+".");hooks.beep()}}});
   lastHot=hot;lastTok=tok;ns.set("hot",[...hot]);ns.set("hottok",[...tok]);primed=true;
 }
@@ -748,7 +751,7 @@ function tokHtml(n){const t=n.leadTok;if(!t)return '<span class="foot">none yet<
 function passing(){
   const view=($("n-view")||{}).value||"all",q=(($("n-q")||{}).value||"").trim().toLowerCase(),lvl=num(($("n-alert")||{}).value||65);const cq=canon(q.replace(/^\$/,""));
   return nars.filter(n=>{
-    if(view==="stories"&&n.swarm)return false;
+    if(view==="stories"&&(n.swarm||!n.solid))return false;
     if(view==="hot"&&n.score<lvl)return false;
     if(view==="tok"&&!n.toks.length)return false;
     if(view==="notok"&&n.toks.length)return false;
@@ -770,8 +773,8 @@ function render(){
     return sortDir*((x>y)-(x<y))||b.score-a.score});
   document.querySelectorAll("#nthead th").forEach(th=>th.classList.toggle("sorted",th.dataset.k===sortKey));
   const lvl=num(($("n-alert")||{}).value||65);
-  if($("nar-n"))$("nar-n").textContent=nars.filter(n=>!n.swarm).length||"";
-  const cw=nars.filter(n=>!n.swarm).slice().sort((a,b)=>b.accel*b.voices-a.accel*a.voices).slice(0,12);
+  if($("nar-n"))$("nar-n").textContent=nars.filter(n=>!n.swarm&&n.solid).length||"";
+  const cw=nars.filter(n=>!n.swarm&&n.solid).slice().sort((a,b)=>b.accel*b.voices-a.accel*a.voices).slice(0,12);
   $("nchips").innerHTML='<span class="lbl">Rising</span>'+(cw.length?cw.map(n=>'<span class="chip'+(chip===n.id?" on":"")+'" data-w="'+esc(n.id)+'">'+esc(show(n.id))+"<b>"+n.socAu+"</b></span>").join(""):'<span class="foot">Appear once posts come in</span>');
   if(!list.length){
     const msg=!nars.length?(posts.size||launches.size?"Nothing has reached "+(($("n-minv")||{}).value||3)+" voices in this window yet. Lower Min voices or widen Look back.":"Waiting for posts and launches…"):"No narratives match these filters.";
@@ -1118,7 +1121,7 @@ function currentList(){
 }
 function renderChips(){
   const box=$("chips");
-  const live=window.NR?NR.list().filter(n=>!n.swarm&&n.socAu>=2).slice(0,8):[];
+  const live=window.NR?NR.list().filter(n=>!n.swarm&&n.solid&&n.socAu>=2).slice(0,8):[];
   if(live.length){const cnt={};passing().forEach(t=>{if(t.nv&&t.nv.dir!=="w")cnt[t.nv.id]=(cnt[t.nv.id]||0)+1});
     box.innerHTML='<span class="lbl">Live stories</span>'+live.map(n=>'<button type="button" class="chip'+(narrative==="@"+n.id?" on":"")+'" data-w="@'+esc(n.id)+'" title="'+esc(n.socAu+" accounts · score "+n.score)+'">'+esc(n.label.split(" · ")[0])+"<b>"+(cnt[n.id]||0)+"</b></button>").join("")+(narrative?'<button type="button" class="chip" data-w="">Clear ×</button>':"");return}
   const n=narratives(passing());

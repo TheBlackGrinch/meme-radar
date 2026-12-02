@@ -171,22 +171,73 @@ tr.drawer .ctable td,.ctable td,.ctable th{padding:4px 6px;border-bottom:1px sol
 .ctable th{color:var(--faint);font-weight:500}
 textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px var(--mono);color:var(--fg)}
 .clanbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font:12px var(--mono);color:var(--dim)}
+/* Narratives tab (merged Narrative Radar) */
+.nav{font:600 12px var(--mono);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--dim)}
+.nav:hover{border-color:var(--accent);color:var(--accent)}
+.nar{display:flex;flex-direction:column;gap:3px;min-width:240px;max-width:340px;white-space:normal}
+.nar .lab{font:600 14px var(--body);line-height:1.25}
+.nar .terms{color:var(--dim);font:11px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}
+.st-emg{background:rgba(255,181,71,.15);color:var(--hot)}
+.st-bld{background:rgba(77,255,176,.12);color:var(--accent)}
+.st-pk{background:rgba(196,155,255,.14);color:var(--violet)}
+.st-fd{background:rgba(111,183,255,.12);color:var(--cool)}
+.srcs{display:flex;gap:3px;justify-content:flex-end;flex-wrap:wrap}
+.src{font:600 9px var(--mono);padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.src.x{color:var(--fg)}
+.src.launch{color:var(--hot);border-color:rgba(255,181,71,.45)}
+.tokcell{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.tokcell .s{font:600 12px var(--body);color:var(--accent)}
+.tokcell .m{font:11px var(--mono);color:var(--dim)}
+.post{border-top:1px solid var(--line);padding:7px 0;font:13px var(--body);color:var(--fg);overflow-wrap:anywhere}
+.post:first-of-type{border-top:0;padding-top:0}
+.post .meta{font:11px var(--mono);color:var(--faint);margin-bottom:2px;display:flex;gap:8px;flex-wrap:wrap}
+.post .meta a{color:var(--cool);text-decoration:none}
+.trow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.trow:first-of-type{border-top:0}
+.trow .tn{flex:1;min-width:120px;font:12px var(--mono)}
+.trow .tn b{font:600 13px var(--body);color:var(--fg)}
+.trow .tacts{display:flex;gap:4px;flex-wrap:wrap}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who a{font:11px var(--mono);text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--fg)}
+.who a small{color:var(--dim);margin-left:4px}
+.j7box{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.warnline{font:12px var(--mono);color:var(--hot)}
+input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;font:12px var(--mono)}
+@media (max-width:720px){.nar{min-width:0;max-width:none}.nar .terms{max-width:none;white-space:normal}}
+
+.st-swm{background:rgba(255,181,71,.08);color:var(--hot);border:1px dashed rgba(255,181,71,.45)}
+.vtabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vtab{font:600 13px var(--mono);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer}
+.vtab.on{border-color:var(--accent);color:var(--accent);background:rgba(77,255,176,.06)}
+.vtab b{color:var(--hot);margin-left:6px}
+.bdg.story{color:var(--accent);border-color:rgba(77,255,176,.55);background:rgba(77,255,176,.08)}
+.bdg.swm{color:var(--hot);border-style:dashed;border-color:rgba(255,181,71,.5)}
+.bdg.weak{color:var(--dim)}
+.storyline{font:11px var(--mono);color:var(--accent);margin-top:2px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-coins,#view-nar{display:flex;flex-direction:column;gap:inherit}
+#view-coins[hidden],#view-nar[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v9 · Dec 1</span></h1>
-      <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity. <a href="narratives.html" style="font:600 12px var(--mono);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--accent);white-space:nowrap">Narrative Radar →</a></div>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v10 · Dec 1</span></h1>
+      <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
       <span id="st-gecko"><span class="dot"></span>GeckoTerminal</span>
       <span id="st-dex"><span class="dot"></span>DexScreener</span>
+      <span id="st-j7"><span class="dot"></span>J7 feed</span>
       <span id="st-time">Not scanned yet</span>
     </div>
   </header>
 
+  <div class="vtabs" role="tablist">
+    <button type="button" class="vtab on" data-tab="coins" role="tab" aria-selected="true">Coins</button>
+    <button type="button" class="vtab" data-tab="nar" role="tab" aria-selected="false">Narratives<b id="nar-n"></b></button>
+  </div>
+  <div id="view-coins">
   <div class="controls">
     <div class="ctl"><label for="f-view">Show</label>
       <select id="f-view">
@@ -195,6 +246,7 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
         <option value="ign">Igniting only</option>
         <option value="watch">My watchlist</option>
         <option value="clan">Clan-backed (2+ members)</option>
+        <option value="story">On a live story</option>
       </select></div>
     <div class="ctl"><label for="f-minliq">Min liquidity $</label><input id="f-minliq" type="number" value="25000" step="5000" min="0"></div>
     <div class="ctl"><label for="f-minmc">Min mcap $</label><input id="f-minmc" type="number" value="100000" step="50000" min="0"></div>
@@ -301,9 +353,531 @@ textarea.roster{width:100%;min-height:90px;background:var(--panel2);border:1px s
     <p>Stages: <b>Igniting</b> volume accelerating 2x+, up over 20% in the hour, under $3M mcap. <b>Running</b> still rising. <b>Cooling</b> momentum fading. <b>Dumping</b> sellers in control. Click any row for a RugCheck safety pull and quick links. Nothing here is a buy signal on its own.</p>
     <p><b>Clans</b> column (after a Clan scan or a coin's Run clan check): how many members of the biggest clan holding the coin, and how far the price is from their average entry. <b>Green</b> 3+ members of one clan and the price within 1.5x of their entry. <b>Yellow</b> 2+ members, or 3+ but already up 1.5–3x. <b>Red</b> 3+ members already up over 3x, so you'd be buying after them. Clan data comes from fomoapi.io, an unofficial FOMO data service, and only covers traders who trade on FOMO.</p>
   </details>
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks. Research tool only, not financial advice. · Meme Radar v9 (Dec 1): bundle and top-10 holder checks</div>
+  </div>
+  <div id="view-nar" hidden>
+  <div class="controls">
+    <div class="ctl"><label for="n-view">Show</label>
+      <select id="n-view">
+        <option value="stories">Stories (people posting)</option>
+        <option value="all">Everything incl. launch swarms</option>
+        <option value="hot">Score ≥ alert level</option>
+        <option value="tok">Token spawned</option>
+        <option value="notok">No token yet</option>
+        <option value="emg">Emerging only</option>
+        <option value="swarm">Launch swarms only</option>
+        <option value="watch">My watchlist</option>
+      </select></div>
+    <div class="ctl"><label for="n-win">Look back</label>
+      <select id="n-win"><option value="30">30 min</option><option value="60">1 hour</option><option value="120" selected>2 hours</option><option value="360">6 hours</option></select></div>
+    <div class="ctl"><label for="n-minv">Min accounts</label><input id="n-minv" type="number" value="3" min="2" max="50"></div>
+    <div class="ctl"><label for="n-src">Sources</label>
+      <select id="n-src"><option value="both" selected>J7 + new launches</option><option value="j7">J7 feed only</option><option value="launch">New launches only</option></select></div>
+    <div class="ctl"><label for="n-alert">Story alert at</label><input id="n-alert" type="number" value="65" min="0" max="100"></div>
+    <div class="ctl"><label for="n-q">Search</label><input id="n-q" type="search" placeholder="word, ticker or CA"></div>
+    <div class="spacer"></div>
+    <button class="btn primary" id="b-nscan" type="button">Refresh stories</button>
+  </div>
+
+  <details class="settings" id="j7set">
+    <summary>J7 connection: paste your J7 session token</summary>
+    <div class="setgrid">
+      <div class="ctl"><label for="f-jwt">J7 session token (the __Secure-j7_at cookie)</label>
+        <input id="f-jwt" type="password" class="wide" placeholder="eyJ…  (from j7tracker.io while logged in)" autocomplete="off" spellcheck="false"></div>
+      <div class="crow"><div class="ctl"><label for="n-host">J7 server</label>
+        <select id="n-host"><option value="https://nyc.j7tracker.io">NYC (East)</option><option value="https://dfw.j7tracker.io">Dallas (Central)</option></select></div></div>
+      <div class="j7box"><button class="btn primary" id="b-j7" type="button">Connect</button><button class="btn" id="b-j7off" type="button">Disconnect</button><span class="foot" id="j7-msg">Not connected.</span></div>
+      <p>On your computer in Chrome: on j7tracker.io press F12 → Application → Cookies → j7tracker.io → copy the value of <b>__Secure-j7_at</b> (starts with eyJ). Never copy <b>__Host-j7_rt</b>. Treat it like a password: it stays on this device only, is never in the settings link, and lasts 12 hours, so you paste a fresh one each day. Only copy it from j7tracker.io itself, and never paste it into an extension or any other site.</p>
+      <p>Without a token, Narratives still runs on new Solana launches, it just can't see the posts.</p>
+      <div class="ctl"><label for="n-mute">Muted words (comma separated, always ignored)</label>
+        <input id="n-mute" type="text" class="wide" placeholder="e.g. airdrop, giveaway" autocomplete="off" spellcheck="false"></div>
+    </div>
+  </details>
+
+  <div class="chips" id="nchips"><span class="lbl">Rising</span><span class="foot">Appear once posts come in</span></div>
+
+  <div class="tablebox">
+    <table>
+      <thead><tr id="nthead">
+        <th class="l" data-k="rank">#</th>
+        <th class="l" data-k="label">Narrative</th>
+        <th class="l" data-k="stage">Stage</th>
+        <th data-k="score">Score</th>
+        <th data-k="socAu">Accounts</th>
+        <th data-k="p1">Items 1h</th>
+        <th data-k="accel">Accel</th>
+        <th data-k="reach">Reach</th>
+        <th>Sources</th>
+        <th data-k="tok">Token</th>
+        <th data-k="first">First seen</th>
+        <th>Flags</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="ntbody"><tr><td colspan="13" class="empty">Waiting for posts and launches…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="cards" id="ncards"><div class="empty">Waiting for posts and launches…</div></div>
+
+  <details class="help">
+    <summary>How narratives work, and how they affect coins</summary>
+    <p>This tab reads every post in your J7 feed plus every new Solana launch, pulls out the words, phrases and $tickers, and groups the ones that keep showing up together into one story. Spelling variants merge ($BUFFETT, Buffet, BuffettPad all count as one), and event words like "died", "breaking" or "update" never make a story by themselves.</p>
+    <ul>
+      <li><b>Consensus (30)</b>: how many different accounts are posting it, and how independent they are.</li>
+      <li><b>Momentum (25)</b>: the last 15 minutes against the hour before.</li>
+      <li><b>Reach (15)</b>: combined followers, with extra for 100K+ accounts.</li>
+      <li><b>Spread (10)</b>: more than one platform, or coin launches as well as posts.</li>
+      <li><b>Token (20)</b>: a Solana coin exists for it, with more points if it has real liquidity and isn't already huge.</li>
+    </ul>
+    <p>Stages: <b>Emerging</b>, <b>Building</b>, <b>Peaking</b>, <b>Fading</b>. <b>Swarm</b> means 3+ coins launched on the same theme but nobody is posting about it yet. That's often the earliest sign, and also often just copycats.</p>
+    <p><b>On the Coins tab</b>, every coin is checked against these stories. <b>STORY</b> (green): it matches a story several accounts are posting about. <b>SWARM</b>: it's one of several coins on a theme with no posts yet. <b>SHILL STORY</b> (red): the only "story" is one account pushing it. <b>STORY?</b>: only one account, or only a common word (like "build" or "house") links the posts. <b>STORY FADING</b>: the story is slowing down. No match costs nothing, since most runners have no story. For now these are shown and logged in Track record but don't change the score, until the results show they actually help.</p>
+  </details>
+  </div>
+
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks, your J7 feed for narratives. Research tool only, not financial advice. · Meme Radar v10 (Dec 1): narratives merged in</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
+<script>
+/* ===== Narrative engine (merged from Narrative Radar) ===== */
+(function(){
+"use strict";
+const GT="https://api.geckoterminal.com/api/v2/networks/solana";
+const DS="https://api.dexscreener.com";
+const SIO="https://cdn.jsdelivr.net/npm/socket.io-client@4.8.1/dist/socket.io.min.js";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ns={get(k,d){try{const v=localStorage.getItem("nr_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("nr_"+k,JSON.stringify(v))}catch(e){}}};
+const mr={get(k,d){try{const v=localStorage.getItem("mr_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("mr_"+k,JSON.stringify(v))}catch(e){}}};
+const isCA=a=>typeof a==="string"&&/^[1-9A-HJ-NP-Za-km-z]{32,48}$/.test(a);
+const KEEP=6*3600e3;
+let hooks={toast:()=>{},beep:()=>{},changed:()=>{}};
+
+/* one-time carry-over of settings from the old Narrative Radar page */
+if(!mr.get("nr_mig1",null)){
+  [["f-win","n-win"],["f-minv","n-minv"],["f-src","n-src"],["f-alert","n-alert"],["f-mute","n-mute"],["f-host","n-host"],["f-view","n-view"]].forEach(([o,n])=>{const v=ns.get(o,null);if(v!=null&&mr.get(n,null)==null){mr.set(n,v);if($(n))$(n).value=v}});
+  mr.set("nr_mig1",1);
+}
+
+/* ---------- state ---------- */
+let posts=new Map(),launches=new Map(),hidden=new Set();
+let termFirst=ns.get("tf",{});
+let watch=new Set(ns.get("watch",[]));
+let lastHot=new Set(ns.get("hot",[])),lastTok=new Set(ns.get("hottok",[]));
+let nars=[],openId=null,sortKey="score",sortDir=-1,chip=null,sock=null,j7ok=false,dirty=false,primed=false;
+const dsSearch=new Map();
+const DISP=new Map(ns.get("disp",[]));
+(function load(){const now=Date.now();
+  (ns.get("posts",[])||[]).forEach(p=>{if(p&&p.id&&now-p.t<KEEP)posts.set(p.id,p)});
+  (ns.get("launch",[])||[]).forEach(l=>{if(l&&l.ca&&now-l.seen<KEEP)launches.set(l.ca,l)});
+})();
+
+function getJSON(url){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),15000);
+  return fetch(url,{signal:ctrl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).finally(()=>clearTimeout(t))}
+function dot(ok,msg){const el=$("st-j7");if(!el)return;el.querySelector(".dot").className="dot "+(ok===null?"":ok?"ok":"err");el.title=msg||""}
+function money(v){if(!v)return "–";const a=Math.abs(v);return "$"+(a>=1e9?(v/1e9).toFixed(2)+"B":a>=1e6?(v/1e6).toFixed(2)+"M":a>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0))}
+function kfmt(v){if(!v)return "0";return v>=1e9?(v/1e9).toFixed(1)+"B":v>=1e6?(v/1e6).toFixed(1)+"M":v>=1e3?(v/1e3).toFixed(0)+"K":String(Math.round(v))}
+function pct(v){if(!isFinite(v)||v===0)return "0%";const a=Math.abs(v);return (v>0?"+":"")+(a>=1000?Math.round(v).toLocaleString():a>=100?v.toFixed(0):v.toFixed(1))+"%"}
+function ago(t){const m=(Date.now()-t)/60000;if(m<1)return "now";if(m<60)return Math.round(m)+"m";if(m<2880)return Math.round(m/60)+"h";return Math.round(m/1440)+"d"}
+function decodeHTML(s){return String(s||"").replace(/&(amp|lt|gt|quot|#39|#x27|apos|nbsp);/g,(m,c)=>({amp:"&",lt:"<",gt:">",quot:'"',"#39":"'","#x27":"'",apos:"'",nbsp:" "}[c]))}
+function tradeUrl(addr){const tpl=String(mr.get("f-trade","")||"").trim();if(!tpl||tpl.indexOf("{ca}")<0)return "";
+  if(/^\s*(javascript|data|vbscript|file):/i.test(tpl)||!/^[a-z][a-z0-9+.-]*:/i.test(tpl))return "";return tpl.split("{ca}").join(encodeURIComponent(addr))}
+
+/* ---------- words ---------- */
+const STOP=new Set(("the and for are but not you your yours all any can had her was one our out day get has him his how man new now old see two way who boy did its let put say she too use that with have this will from they know want been good much some time very when come here just like long make many more only over such take than them well were what into year then also back after first even give most these think where which while about would there their other could people really because those being doing going still every never should said says thing things sure yeah okay lol lmao omg wtf idk tbh imo ngl fyi btw dont cant wont didnt doesnt isnt arent wasnt thats whats theres heres youre theyre ive youve weve ill youll hes shes lets gonna wanna gotta got yes yet via amp http https www com today tonight tomorrow yesterday week weeks month months hour hours minute minutes ago soon right left big small huge best better worst great nice cool bad real fake free full next last same able done again always already literally actually probably maybe something nothing everything anything someone everyone anyone time times life world thanks thank please check look looking watch watching need needs keep made making getting buy buying bought sell selling sold hold holding send sending sent pump pumping pumped dump dumping moon mooning ape aped aping chart charts token tokens coin coins crypto cryptos memecoin memecoins meme memes sol solana eth ethereum btc bitcoin usd usdc usdt bnb base chain chains market markets mcap cap price prices trade trading trader traders volume liquidity launch launched launching dev devs wallet wallets contract address dex dexscreener pumpfun bonk raydium jupiter gmgn axiom photon bullx fomo telegram twitter tweet tweets post posts thread follow following followers retweet reply gm gn gmi ngmi wagmi lfg ser fren frens anon degen degens alpha beta call calls play plays bag bags entry exit profit profits loss nfa dyor ath atl bull bullish bear bearish long short rug rugs rugged scam safe win wins winning lose run runner runners green red up down top bottom million billion thousand percent "+
+ "died dies dead death deaths dying passed passes away rip rest peace aged age years breaking update updates report reports reported reportedly announced announces announce announcement confirms confirmed confirm official officially alert alerts news live video statement according source sources amid following during says saying told tells asks asked calls called latest exclusive developing urgent watch just dropped drops drop shares shared sharing before inu wif greatest ever biggest huge").split(" "));
+let MUTE=new Set();
+const canon=w=>w.replace(/(.)\1+/g,"$1");
+function disp(k,w){if(!DISP.has(k)){DISP.set(k,w);if(DISP.size>6000){const a=[...DISP.keys()].slice(0,1000);a.forEach(x=>DISP.delete(x))}}}
+const show=t=>t.split(" ").map(x=>x[0]==="$"?"$"+(DISP.get(x.slice(1))||x.slice(1)).toUpperCase():(DISP.get(x)||x)).join(" ");
+function readMute(){MUTE=new Set(String(($("n-mute")||{}).value||"").toLowerCase().split(",").map(s=>canon(s.trim().replace(/^[$#]/,""))).filter(Boolean))}
+function termsOf(text){
+  let s=decodeHTML(text).replace(/https?:\/\/\S+/g," ").replace(/@\w+/g," ").replace(/[1-9A-HJ-NP-Za-km-z]{32,48}/g," ");
+  s=s.replace(/['’`]s\b/gi,"").replace(/['’`]/g,"");
+  const out=new Set();
+  (s.match(/\$[A-Za-z][A-Za-z0-9]{1,11}\b/g)||[]).forEach(c=>{const o=c.slice(1).toLowerCase();if(STOP.has(o))return;const k=canon(o);disp(k,o);out.add("$"+k)});
+  const words=s.toLowerCase().replace(/\$([a-z][a-z0-9]{1,11})\b/g," $1 ").replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean);
+  let prev=null;
+  for(const w of words){
+    const ok=w.length>=3&&w.length<=24&&!STOP.has(w)&&!/^\d+[a-z]{0,2}$/.test(w);
+    if(ok){const k=canon(w);disp(k,w);out.add(k);if(prev&&prev!==k)out.add(prev+" "+k);prev=k}else prev=null;
+  }
+  return [...out].slice(0,48);
+}
+const baseOf=t=>t.replace(/^\$/,"");
+const muted=t=>MUTE.has(baseOf(t))||t.split(" ").some(w=>MUTE.has(w));
+
+/* ---------- J7 ingest ---------- */
+function platformOf(m){
+  if(m.isWebhook||m.source==="webhook")return "webhook";
+  if(m.source==="external"||m.type==="EXTERNAL"){if(m.isTruthSocial)return "truth";if(m.isTikTok)return "tiktok";if(m.isYouTube)return "youtube";if(m.isInstagram)return "instagram";if(m.isBinanceSquare)return "binance";return String(m.platform||"other").toLowerCase().slice(0,12)}
+  return "x";
+}
+function tsOf(v){if(typeof v==="number")return v<1e12?v*1000:v;const n=Date.parse(v);return isFinite(n)?n:Date.now()}
+function ingest(m){
+  if(!m||!m.id)return;
+  const plat=platformOf(m);if(plat==="webhook"){ingestWebhook(m);return}
+  const id=String(m.id);const old=posts.get(id)||{};const au=m.author||{};
+  let text=decodeHTML(m.text||"");if(m.translation&&typeof m.translation==="string")text+=" "+m.translation;if(m.youtubeTitle)text=m.youtubeTitle+" "+text;
+  const q=m.quotedTweet&&m.quotedTweet.text?decodeHTML(m.quotedTweet.text):"";
+  const p={id,t:old.t||Math.min(Date.now(),tsOf(m.createdAt||m.timestamp)),a:String(au.handle||old.a||"").toLowerCase().slice(0,40),n:String(au.name||old.n||"").slice(0,60),f:num(au.followersCount)||old.f||0,
+    plat,k:m.isRetweet?"rt":m.isQuote?"quote":m.isReply?"reply":(old.k||"orig"),text:(text||old.text||"").slice(0,500),q:(q||old.q||"").slice(0,300),
+    url:/^https:\/\//.test(m.tweetUrl||"")?m.tweetUrl:(old.url||""),cas:old.cas||[],eng:m.metrics?num(m.metrics.likes)+num(m.metrics.retweets)*2+num(m.metrics.quotes)*2:(old.eng||0)};
+  if(!p.a)return;
+  const add=(ca,chain)=>{if(isCA(ca)&&(!chain||/sol/i.test(chain))&&p.cas.indexOf(ca)<0)p.cas.push(ca)};
+  if(m.contractAddress)add(m.contractAddress,m.chain);
+  (m.extraContractAddresses||[]).forEach(x=>add(typeof x==="string"?x:x&&(x.address||x.ca),x&&x.chain||m.chain));
+  posts.set(id,p);dirty=true;
+}
+function ingestWebhook(m){
+  const w=m.webhook||{};const em=(w.embeds||[])[0]||{};
+  const ca=em.address||((String(m.text||"")+" "+(w.content||"")).match(/[1-9A-HJ-NP-Za-km-z]{32,48}/)||[])[0];if(!isCA(ca))return;
+  const title=String(em.title||w.content||m.text||"").slice(0,120);const sm=title.match(/\$?([A-Za-z0-9]{2,12})\b/);
+  const l=launches.get(ca)||{ca,seen:Date.now()};
+  l.name=l.name||title.replace(/[^\w $().-]/g," ").trim().slice(0,60);l.sym=l.sym||(sm?sm[1]:"");l.desc=l.desc||String(em.description||"").slice(0,200);
+  l.created=l.created||tsOf(m.createdAt||m.timestamp);l.src="j7";delete l.terms;launches.set(ca,l);dirty=true;
+}
+function onMeta(e){
+  if(!e||!e.tokenMeta)return;const t=e.tokenMeta;const ca=t.mint||e.mint;if(!isCA(ca))return;if(t.chain&&!/sol/i.test(t.chain))return;
+  const l=launches.get(ca)||{ca,seen:Date.now()};
+  l.sym=t.symbol||l.sym;l.name=t.name||l.name;l.mcap=num(t.marketCapUsd)||l.mcap;l.liq=num(t.liquidityUsd)||l.liq;if(t.isHoneypot)l.honeypot=true;
+  launches.set(ca,l);
+  const attach=()=>{const p=posts.get(String(e.id));if(p&&p.cas.indexOf(ca)<0){p.cas.push(ca);dirty=true}};attach();setTimeout(attach,4000);dirty=true;
+}
+
+/* ---------- J7 socket ---------- */
+function jwtExp(j){try{const p=JSON.parse(atob(j.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return p.exp?p.exp*1000:0}catch(e){return 0}}
+function jwt(){try{return localStorage.getItem("nr_jwt")||""}catch(e){return ""}}
+function j7msg(t,ok){if($("j7-msg"))$("j7-msg").textContent=t;dot(ok,t)}
+function loadSIO(){return new Promise((res,rej)=>{if(window.io)return res();const s=document.createElement("script");s.src=SIO;s.crossOrigin="anonymous";s.onload=()=>res();s.onerror=()=>rej(new Error("lib"));document.head.appendChild(s)})}
+async function j7Connect(){
+  const tok=jwt();
+  if(!tok){j7msg("No J7 token pasted. Narratives run on new launches only.",null);return}
+  const exp=jwtExp(tok);
+  if(exp&&exp<Date.now()){j7msg("Your J7 token expired. Paste a fresh one.",false);return}
+  try{await loadSIO()}catch(e){j7msg("Couldn't load the connection library. Check your internet and refresh.",false);return}
+  j7Disconnect(true);j7msg("Connecting…",null);
+  sock=window.io(($("n-host")||{}).value||"https://nyc.j7tracker.io",{transports:["websocket"],auth:{token:tok},reconnectionDelay:2000,reconnectionDelayMax:20000});
+  sock.on("connect",()=>{sock.emit("user_connected",tok);j7ok=true;j7msg("Connected"+(exp?" · token good for "+Math.max(0,Math.round((exp-Date.now())/3600e3))+"h more":""),true)});
+  sock.on("disconnect",r=>{j7ok=false;j7msg("Disconnected ("+r+"). Reconnecting…",false)});
+  sock.on("connect_error",e=>{j7ok=false;const m=String(e&&e.message||e);
+    if(/invalid token|unknown user|account disabled/i.test(m)){j7msg("J7 rejected the token ("+m+"). Paste a fresh one.",false);j7Disconnect(true)}
+    else if(/too many/i.test(m))j7msg("J7 says too many connections. Close other J7 or Narrative Radar tabs, then press Connect.",false);
+    else j7msg("Can't reach J7 ("+m+"). Retrying…",false)});
+  sock.on("auth_error",e=>{j7msg("J7: "+(e&&e.error||"auth error")+". Paste a fresh token.",false);j7Disconnect(true)});
+  sock.on("initialTweets",items=>{(items||[]).forEach(ingest);soon(300)});
+  sock.on("tweet",x=>{ingest(x);soon(4000)});
+  sock.on("tweet_update",x=>{ingest(x)});
+  sock.on("external_message",x=>{ingest(x);soon(4000)});
+  sock.on("token_meta",onMeta);
+  sock.on("hidden_accounts_updated",e=>{hidden=new Set((e&&e.hidden)||[]);dirty=true});
+  sock.on("tweet_deleted",e=>{if(e&&e.id&&posts.has(String(e.id))){posts.get(String(e.id)).del=true;dirty=true}});
+}
+function j7Disconnect(quiet){if(sock){try{sock.removeAllListeners();sock.disconnect()}catch(e){}sock=null}j7ok=false;if(!quiet)j7msg("Disconnected.",null)}
+setInterval(()=>{const e=jwtExp(jwt());if(sock&&e&&e<Date.now()){j7Disconnect(true);j7msg("Your J7 token expired. Paste a fresh one.",false);hooks.toast("<b>J7 token expired.</b> Paste a fresh one in the Narratives tab to keep stories live.")}},60000);
+
+/* ---------- launches ---------- */
+function upLaunch(ca,o){if(!isCA(ca))return;const l=launches.get(ca)||{ca,seen:Date.now()};Object.keys(o).forEach(k=>{if(o[k]!=null&&o[k]!==""&&o[k]!==0)l[k]=o[k]});if(o.sym||o.name||o.desc)delete l.terms;launches.set(ca,l)}
+let lastPoll=0;
+async function pollLaunches(){
+  if(Date.now()-lastPoll<50e3)return;lastPoll=Date.now();
+  const r=await Promise.allSettled([1,2,3].map(p=>getJSON(GT+"/new_pools?include=base_token&page="+p)).concat([getJSON(DS+"/token-profiles/latest/v1")]));
+  [0,1,2].forEach(i=>{if(r[i].status!=="fulfilled")return;const j=r[i].value;const inc={};(j.included||[]).forEach(x=>{if(x.type==="token")inc[x.id]=x.attributes||{}});
+    (j.data||[]).forEach(p=>{const a=p.attributes||{};const rel=p.relationships&&p.relationships.base_token&&p.relationships.base_token.data;if(!rel)return;
+      const ca=String(rel.id||"").replace(/^solana_/,"");const ti=inc[rel.id]||{};
+      upLaunch(ca,{sym:ti.symbol||String(a.name||"").split("/")[0].trim(),name:ti.name,mcap:num(a.market_cap_usd)||num(a.fdv_usd),liq:num(a.reserve_in_usd),
+        v1:num(a.volume_usd&&a.volume_usd.h1),c1:num(a.price_change_percentage&&a.price_change_percentage.h1),c24:num(a.price_change_percentage&&a.price_change_percentage.h24),
+        created:a.pool_created_at?Date.parse(a.pool_created_at):0,src:"gt",priced:Date.now()})})});
+  if(r[3].status==="fulfilled"&&Array.isArray(r[3].value)){const need=[];
+    r[3].value.forEach(e=>{if(!e||e.chainId!=="solana"||!isCA(e.tokenAddress))return;upLaunch(e.tokenAddress,{desc:String(e.description||"").slice(0,240),src:"ds"});need.push(e.tokenAddress)});
+    await priceCAs(need)}
+}
+/* coins Meme Radar already scanned count as launches too */
+function feedCoins(list){(list||[]).forEach(t=>{if(!t||!isCA(t.addr))return;
+  upLaunch(t.addr,{sym:t.sym,name:t.name,desc:t.desc,mcap:t.mcap,liq:t.liq,v1:t.v1,c1:t.c1,c24:t.c24,created:t.created,src:launches.has(t.addr)&&launches.get(t.addr).src?launches.get(t.addr).src:"mr",priced:Date.now()})})}
+async function priceCAs(list){
+  const now=Date.now();const need=[...new Set(list)].filter(ca=>{const l=launches.get(ca);return isCA(ca)&&!(l&&l.priced&&now-l.priced<90e3)}).slice(0,90);
+  const b=[];for(let i=0;i<need.length;i+=30)b.push(need.slice(i,i+30));
+  const r=await Promise.allSettled(b.map(x=>getJSON(DS+"/tokens/v1/solana/"+x.join(","))));
+  r.forEach(x=>{if(x.status==="fulfilled")pairsIn(Array.isArray(x.value)?x.value:(x.value&&x.value.pairs)||[])});
+}
+function pairsIn(arr){const best={};
+  arr.forEach(p=>{if(!p||p.chainId!=="solana"||!p.baseToken)return;const a=p.baseToken.address;const l=num(p.liquidity&&p.liquidity.usd);if(!best[a]||l>best[a]._l){p._l=l;best[a]=p}});
+  Object.keys(best).forEach(a=>{const p=best[a];upLaunch(a,{sym:p.baseToken.symbol,name:p.baseToken.name,mcap:num(p.marketCap)||num(p.fdv),liq:p._l,v1:num(p.volume&&p.volume.h1),c1:num(p.priceChange&&p.priceChange.h1),c24:num(p.priceChange&&p.priceChange.h24),created:num(p.pairCreatedAt),priced:Date.now()})});
+  return Object.keys(best)}
+async function searchTokens(list){
+  const now=Date.now();
+  for(const n of list){const q=n.query;if(!q)continue;const c=dsSearch.get(q);if(c&&now-c.t<180e3)continue;
+    try{const j=await getJSON(DS+"/latest/dex/search?q="+encodeURIComponent(DISP.get(q)||q));
+      const ok=(j.pairs||[]).filter(p=>p&&p.chainId==="solana"&&p.baseToken&&num(p.pairCreatedAt)>now-72*3600e3&&canon((p.baseToken.symbol+" "+p.baseToken.name).toLowerCase().replace(/[^a-z0-9]/g,"")).indexOf(q)>=0);
+      dsSearch.set(q,{t:now,cas:pairsIn(ok)});
+    }catch(e){dsSearch.set(q,{t:now-120e3,cas:(c&&c.cas)||[]})}}
+}
+
+/* ---------- narratives ---------- */
+function settings(){return {W:num(($("n-win")||{}).value||120)*60000,minV:Math.max(2,num(($("n-minv")||{}).value)||3),src:($("n-src")||{}).value||"both"}}
+function analyze(){
+  readMute();
+  const now=Date.now(),S=settings();const items=[];
+  if(S.src!=="launch")posts.forEach(p=>{if(!p.del&&now-p.t<=S.W&&!hidden.has(p.a)){if(!p.terms)p.terms=termsOf(p.text+" "+p.q);items.push(p)}});
+  const launchItems=[];
+  if(S.src!=="j7")launches.forEach(l=>{const t=l.created&&l.created>now-KEEP?l.created:l.seen;if(now-t>S.W||!l.src)return;
+    if(!l.terms)l.terms=termsOf((l.sym?"$"+l.sym+" ":"")+(l.name||"")+" "+(l.desc||""));
+    const it={id:"L:"+l.ca,t,a:"launch:"+l.ca,plat:"launch",k:"orig",f:0,terms:l.terms.slice(),cas:[l.ca],launch:true};items.push(it);launchItems.push(it)});
+  // fold compound coin names into the word they contain (BuffettPad -> buffett)
+  const pre=new Map();items.forEach(p=>p.terms.forEach(t=>{if(t.indexOf(" ")<0&&t[0]!=="$"&&t.length>=5){let e=pre.get(t);if(!e){e={s:new Set(),l:0};pre.set(t,e)}if(p.launch)e.l++;else e.s.add(p.a)}}));
+  const roots=[...pre.entries()].filter(([t,e])=>e.s.size>=1||e.l>=2).map(e=>e[0]);
+  launchItems.forEach(p=>{const ws=p.terms.filter(t=>t.indexOf(" ")<0).map(baseOf);
+    roots.forEach(r=>{if(p.terms.indexOf(r)>=0)return;if(ws.some(w=>w.length>r.length&&w.indexOf(r)>=0))p.terms.push(r)})});
+  const social=items.length-launchItems.length;
+  const idx=new Map();
+  items.forEach(p=>{p.terms.forEach(t=>{if(muted(t))return;let e=idx.get(t);if(!e){e={t,ps:new Set(),au:new Set(),ln:0};idx.set(t,e)}
+    if(!e.ps.has(p.id)){e.ps.add(p.id);if(p.launch)e.ln++;else e.au.add(p.a)}})});
+  const voices=e=>e.au.size+e.ln*0.5;
+  let cand=[...idx.values()].filter(e=>((voices(e)>=S.minV&&(e.au.size>=2||e.ln>=3))||(e.au.size===0&&e.ln>=3))&&!(social>=60&&e.ps.size/items.length>0.2));
+  cand.sort((a,b)=>voices(b)-voices(a)||b.t.length-a.t.length);cand=cand.slice(0,300);
+  cand.forEach(e=>{if(!termFirst[e.t])termFirst[e.t]=now});
+  const byId=new Map(items.map(p=>[p.id,p]));
+  const cl=[];
+  cand.forEach(e=>{let best=null,bo=0;
+    for(const c of cl){let inter=0;e.ps.forEach(id=>{if(c.seed.has(id))inter++});const o=inter/Math.min(e.ps.size,c.seed.size);if(o>bo){bo=o;best=c}}
+    if(best&&bo>=0.6){best.terms.push(e);e.ps.forEach(id=>best.ps.add(id))}else if(cl.length<80)cl.push({seed:e.ps,terms:[e],ps:new Set(e.ps)})});
+  let out=cl.map(c=>measure(c,byId,now)).filter(n=>n.swarm?n.launchN>=3:n.voices>=S.minV);
+  out.sort((a,b)=>b.score-a.score);
+  const kept=[];out.forEach(n=>{if(!kept.some(k=>{let i=0;n.ps.forEach(id=>{if(k.psSet.has(id))i++});return i/n.ps.length>0.8}))kept.push(n)});
+  nars=kept;
+  const keys=Object.keys(termFirst);if(keys.length>4000)keys.sort((a,b)=>termFirst[a]-termFirst[b]).slice(0,keys.length-3000).forEach(k=>delete termFirst[k]);
+  return nars;
+}
+function labelOf(terms){
+  const v=e=>e.au.size+e.ln*.5;const sorted=terms.slice().sort((a,b)=>v(b)-v(a)||b.t.length-a.t.length);const pick=[];
+  for(const e of sorted){const t=e.t;if(pick.length>=3)break;
+    if(pick.some(p=>p===t||p.split(" ").indexOf(baseOf(t))>=0||baseOf(p)===baseOf(t)||t.split(" ").every(w=>p.split(" ").indexOf(baseOf(w))>=0)))continue;
+    if(t.indexOf(" ")<0){const big=sorted.find(x=>x.t.indexOf(" ")>0&&x.t.split(" ").indexOf(baseOf(t))>=0&&v(x)>=v(e)*0.6);if(big&&pick.indexOf(big.t)<0){pick.push(big.t);continue}}
+    pick.push(t)}
+  const core=[];sorted.forEach(e=>{e.t.split(" ").forEach(w=>{w=baseOf(w);if(w.length>=4&&core.indexOf(w)<0&&core.length<4)core.push(w)})});
+  return {label:pick.map(show).join(" · "),all:sorted.map(e=>e.t),core};
+}
+function measure(c,byId,now){
+  const ps=[...c.ps].map(id=>byId.get(id)).filter(Boolean);
+  const soc=ps.filter(p=>!p.launch),ln=ps.filter(p=>p.launch);
+  const authors=new Map();soc.forEach(p=>{const a=authors.get(p.a)||{a:p.a,n:p.n,f:p.f,c:0,orig:0};a.c++;if(p.k!=="rt")a.orig++;a.f=Math.max(a.f,p.f||0);authors.set(p.a,a)});
+  const au=[...authors.values()];const origAu=au.filter(a=>a.orig>0).length;const voices=au.length+ln.length*0.5;
+  const r15=ps.filter(p=>now-p.t<=15*60e3).length,prior=ps.filter(p=>now-p.t>15*60e3&&now-p.t<=75*60e3).length;
+  const accel=(r15+0.5)/(prior/4+0.5);const p1=ps.filter(p=>now-p.t<=60*60e3).length;
+  const reach=au.reduce((s,a)=>s+(a.f||0),0),big=au.filter(a=>a.f>=100000).length;
+  const plats=new Set(ps.map(p=>p.plat));
+  const rts=soc.filter(p=>p.k==="rt").length,echo=soc.length?rts/soc.length:0;
+  const topShare=soc.length?Math.max(...au.map(a=>a.c))/soc.length:0;
+  const caPosts=soc.filter(p=>p.cas&&p.cas.length).length,shill=soc.length>=3&&caPosts/soc.length>=0.5;
+  const L=labelOf(c.terms);
+  const cas=new Map();ps.forEach(p=>(p.cas||[]).forEach(ca=>cas.set(ca,(cas.get(ca)||0)+(p.launch?0:1))));
+  const query=searchQuery(c.terms);const sr=dsSearch.get(query);if(sr)sr.cas.forEach(ca=>{if(!cas.has(ca))cas.set(ca,0)});
+  const toks=[...cas.keys()].map(ca=>Object.assign({mentions:cas.get(ca)},launches.get(ca)||{ca})).filter(t=>!t.honeypot);
+  toks.sort((a,b)=>(b.mentions-a.mentions)||(num(b.v1)-num(a.v1))||(num(b.mcap)-num(a.mcap)));
+  const leadTok=toks.slice().sort((a,b)=>(num(b.v1)+num(b.mentions)*5e4)-(num(a.v1)+num(a.mentions)*5e4))[0]||null;
+  const first=Math.min(...c.terms.slice(0,3).map(e=>termFirst[e.t]||now));
+  const why=[];let s=0;const swarm=!soc.length;
+  const voiceN=origAu+ln.length*0.5;
+  let co=swarm?clamp(Math.log2(Math.max(1,voiceN))/Math.log2(25),0,1)*14:clamp(Math.log2(Math.max(1,voiceN))/Math.log2(25),0,1)*22+8*(1-echo)*(1-Math.max(0,topShare-0.3));
+  s+=co;why.push(["Consensus",co,30]);
+  const mo=clamp((accel-1)/3,0,1)*15+clamp(r15/8,0,1)*10;s+=mo;why.push(["Momentum",mo,25]);
+  const re=clamp(Math.log10(reach+1)/7,0,1)*10+Math.min(big,3)/3*5;s+=re;why.push(["Reach",re,15]);
+  const sp=clamp((plats.size-1)/3,0,1)*10;s+=sp;why.push(["Spread",sp,10]);
+  let tk=0;if(toks.length){tk=8;const T=leadTok||{};if(num(T.liq)>=20000&&num(T.v1)>=20000)tk+=6;else if(num(T.liq)>=10000)tk+=3;if(num(T.mcap)>0&&num(T.mcap)<5e6&&num(T.c1)>=0)tk+=6}
+  s+=tk;why.push(["Token",tk,20]);
+  const flags=[];
+  if(swarm)flags.push(["SWARM","w"]);
+  if(soc.length>=4&&echo>0.6){flags.push(["ECHO","w"]);s-=8}
+  if(soc.length>=4&&topShare>0.5){flags.push(["ONE VOICE","r"]);s-=12}
+  if(shill){flags.push(["SHILL","r"]);s-=10}
+  if(leadTok&&(num(leadTok.mcap)>20e6||num(leadTok.c24)>1000)){flags.push(["LATE","w"]);s-=5}
+  if(toks.length>=10)flags.push(["MANY COINS","w"]);
+  if(soc.length&&!c.terms.some(e=>(e.t.indexOf(" ")>0||e.t[0]==="$")&&e.au.size>=2))flags.push(["VAGUE","w"]);
+  s=Math.round(clamp(s,0,100));
+  let stage="Fading",stc="st-fd";
+  if(swarm){stage="Swarm";stc="st-swm"}
+  else if(accel>=1.5&&voices<6){stage="Emerging";stc="st-emg"}
+  else if(accel>=1.2){stage="Building";stc="st-bld"}
+  else if(accel>=0.7){stage="Peaking";stc="st-pk"}
+  const recent=soc.slice().sort((a,b)=>((b.k!=="rt")-(a.k!=="rt"))||((b.f||0)+(b.eng||0)*50)-((a.f||0)+(a.eng||0)*50)).slice(0,6);
+  const solid=c.terms.some(e=>(e.t.indexOf(" ")>0||e.t[0]==="$")&&e.au.size>=2);
+  return {id:c.terms[0].t,solid,label:L.label,all:L.all,core:L.core,ps:[...c.ps],psSet:c.ps,caSet:new Set(cas.keys()),voices,socAu:au.length,origAu,authors:au.sort((a,b)=>b.f-a.f),p1,r15,accel,reach,big,plats:[...plats],echo,topShare,toks,leadTok,first,score:s,why,flags,stage,stc,recent,launchN:ln.length,query,postsN:soc.length,swarm};
+}
+function searchQuery(terms){
+  const v=e=>e.au.size+e.ln*.5;const tick=terms.find(e=>e.t[0]==="$"&&v(e)>=2);if(tick)return tick.t.slice(1);
+  const t=terms.slice().sort((a,b)=>v(b)-v(a))[0].t;return baseOf(t.split(" ").sort((a,b)=>b.length-a.length)[0]);
+}
+
+/* ---------- coin verdicts (for / against) ---------- */
+function coinWords(t){return termsOf((t.sym?"$"+t.sym+" ":"")+(t.name||"")).filter(x=>x.indexOf(" ")<0).map(baseOf)}
+function judge(t){
+  if(!t||!nars.length)return null;
+  const ws=coinWords(t);let best=null;
+  for(const n of nars){
+    let hit=n.caSet.has(t.addr);
+    if(!hit)hit=n.core.some(c=>ws.some(w=>w===c||(c.length>=5&&w.length>c.length&&w.indexOf(c)>=0)));
+    if(hit&&(!best||n.score>best.score))best=n;
+  }
+  if(!best)return null;
+  const n=best,named=n.caSet.has(t.addr);
+  const bad=n.flags.some(f=>f[0]==="SHILL"||f[0]==="ONE VOICE");
+  let dir,pts=0,text;
+  if(bad&&named){dir="a";pts=-8;text="Only pushed by "+(n.authors[0]?"@"+n.authors[0].a:"one account")+" (shill pattern)"}
+  else if(n.swarm){dir="s";text=n.launchN+" coins launched on this theme, no posts yet"}
+  else if(n.stage==="Fading"){dir="fd";pts=-3;text="Story is fading ("+n.accel.toFixed(1)+"x pace)"}
+  else if(n.socAu>=2&&n.solid){dir="f";pts=Math.round(clamp(n.score/10,2,10));text=n.socAu+" accounts posting, "+n.stage.toLowerCase()}
+  else if(n.socAu>=2){dir="w";text="Only a common word links these posts, not a clear story"}
+  else{dir="w";text="Only one account posting so far"}
+  return {dir,pts,text,id:n.id,label:n.label,score:n.score,voices:n.socAu,stage:n.stage,named,n};
+}
+
+/* ---------- alerts ---------- */
+function alertCheck(){
+  const lvl=num(($("n-alert")||{}).value||65);const hot=new Set(),tok=new Set();
+  nars.forEach(n=>{
+    if(!n.swarm&&n.solid&&n.score>=lvl&&n.stage!=="Fading"&&!n.flags.some(f=>f[0]==="ONE VOICE"||f[0]==="SHILL")){hot.add(n.id);
+      if(primed&&!lastHot.has(n.id)){hooks.toast("<b>Story: "+esc(n.label)+"</b> is gaining consensus: "+n.socAu+" accounts, score "+n.score+".");hooks.beep()}}
+    if(!n.swarm&&n.solid&&n.score>=lvl-10&&n.toks.length){tok.add(n.id);
+      if(primed&&!lastTok.has(n.id)&&n.leadTok){hooks.toast("<b>Token spawned</b> for "+esc(n.label)+": $"+esc(n.leadTok.sym||"?")+" "+money(n.leadTok.mcap)+".");hooks.beep()}}});
+  lastHot=hot;lastTok=tok;ns.set("hot",[...hot]);ns.set("hottok",[...tok]);primed=true;
+}
+
+/* ---------- narratives tab render ---------- */
+const SRC={x:"X",truth:"TRUTH",tiktok:"TIKTOK",youtube:"YT",instagram:"IG",binance:"BINANCE",launch:"LAUNCH"};
+function srcHtml(n,left){return '<div class="srcs"'+(left?' style="justify-content:flex-start"':"")+">"+n.plats.map(p=>'<span class="src '+esc(p)+'">'+esc(SRC[p]||p.toUpperCase())+"</span>").join("")+"</div>"}
+function flagHtml(n){return n.flags.length?'<div class="flags">'+n.flags.map(f=>'<span class="flag'+(f[1]==="w"?" w":"")+'">'+esc(f[0])+"</span>").join("")+"</div>":'<span class="foot">–</span>'}
+function tokHtml(n){const t=n.leadTok;if(!t)return '<span class="foot">none yet</span>';
+  return '<div class="tokcell"><span class="s">$'+esc(t.sym||"?")+(n.toks.length>1?' <span class="foot">+'+(n.toks.length-1)+"</span>":"")+'</span><span class="m">'+money(t.mcap)+(t.c1?' · <span class="'+(t.c1>=0?"up":"dn")+'">'+pct(t.c1)+"</span>":"")+"</span></div>"}
+function passing(){
+  const view=($("n-view")||{}).value||"all",q=(($("n-q")||{}).value||"").trim().toLowerCase(),lvl=num(($("n-alert")||{}).value||65);const cq=canon(q.replace(/^\$/,""));
+  return nars.filter(n=>{
+    if(view==="stories"&&(n.swarm||!n.solid))return false;
+    if(view==="hot"&&n.score<lvl)return false;
+    if(view==="tok"&&!n.toks.length)return false;
+    if(view==="notok"&&n.toks.length)return false;
+    if(view==="emg"&&n.stage!=="Emerging")return false;
+    if(view==="swarm"&&!n.swarm)return false;
+    if(view==="watch"&&!watch.has(n.id))return false;
+    if(chip&&n.id!==chip)return false;
+    if(q&&!(n.all.some(t=>t.indexOf(cq)>=0)||n.label.toLowerCase().indexOf(q)>=0||n.toks.some(t=>t.ca===q||canon(String(t.sym||"").toLowerCase())===cq)))return false;
+    return true});
+}
+function render(){
+  if(!$("ntbody"))return;
+  const list=passing();
+  list.sort((a,b)=>{const k=sortKey;let x,y;
+    if(k==="label")return sortDir*a.label.localeCompare(b.label);
+    if(k==="stage"){const o={Emerging:0,Building:1,Peaking:2,Swarm:3,Fading:4};x=o[a.stage];y=o[b.stage]}
+    else if(k==="tok"){x=a.leadTok?num(a.leadTok.mcap)||1:0;y=b.leadTok?num(b.leadTok.mcap)||1:0}
+    else{x=a[k];y=b[k]}
+    return sortDir*((x>y)-(x<y))||b.score-a.score});
+  document.querySelectorAll("#nthead th").forEach(th=>th.classList.toggle("sorted",th.dataset.k===sortKey));
+  const lvl=num(($("n-alert")||{}).value||65);
+  if($("nar-n"))$("nar-n").textContent=nars.filter(n=>!n.swarm&&n.solid).length||"";
+  const cw=nars.filter(n=>!n.swarm&&n.solid).slice().sort((a,b)=>b.accel*b.voices-a.accel*a.voices).slice(0,12);
+  $("nchips").innerHTML='<span class="lbl">Rising</span>'+(cw.length?cw.map(n=>'<span class="chip'+(chip===n.id?" on":"")+'" data-w="'+esc(n.id)+'">'+esc(show(n.id))+"<b>"+n.socAu+"</b></span>").join(""):'<span class="foot">Appear once posts come in</span>');
+  if(!list.length){
+    const msg=!nars.length?(posts.size||launches.size?"Nothing has reached "+(($("n-minv")||{}).value||3)+" voices in this window yet. Lower Min voices or widen Look back.":"Waiting for posts and launches…"):"No narratives match these filters.";
+    $("ntbody").innerHTML='<tr><td colspan="13" class="empty">'+msg+"</td></tr>";$("ncards").innerHTML='<div class="empty">'+msg+"</div>";return}
+  let rows="",cards="";
+  list.slice(0,60).forEach((n,i)=>{
+    const open=openId===n.id,w=watch.has(n.id),fresh=Date.now()-n.first<20*60e3;
+    const bar='<div class="score"><span>'+n.score+'</span><span class="bar"><i style="width:'+n.score+"%;background:"+(n.score>=lvl?"var(--accent)":n.score>=lvl-15?"var(--hot)":"var(--faint)")+'"></i></span></div>';
+    const acts='<div class="rowacts"><button type="button" class="icon'+(w?" on":"")+'" data-nwatch="'+esc(n.id)+'" title="Watchlist" aria-label="Watchlist">★</button><button type="button" class="icon" data-mute="'+esc(n.id)+'" title="Mute this word">Mute</button></div>';
+    const vo=n.swarm?n.launchN+" coins":n.socAu+(n.launchN?' <span class="foot">+'+n.launchN+"</span>":"");
+    rows+='<tr class="row'+(fresh?" fresh":"")+'" data-n="'+esc(n.id)+'"><td class="l">'+(i+1)+'</td><td class="l"><div class="nar"><span class="lab">'+esc(n.label)+'</span><span class="terms">'+esc(n.all.slice(0,8).map(show).join(", "))+'</span></div></td><td class="l"><span class="stage '+n.stc+'">'+n.stage+"</span></td><td>"+bar+"</td><td>"+vo+"</td><td>"+n.p1+'</td><td class="'+(n.accel>=1.5?"up":n.accel<0.7?"dn":"")+'">'+n.accel.toFixed(1)+"x</td><td>"+kfmt(n.reach)+"</td><td>"+srcHtml(n)+"</td><td>"+tokHtml(n)+"</td><td>"+ago(n.first)+"</td><td>"+flagHtml(n)+"</td><td>"+acts+"</td></tr>";
+    if(open)rows+='<tr class="drawer"><td colspan="13">'+drawer(n)+"</td></tr>";
+    cards+='<div class="card'+(fresh?" fresh":"")+'"><div class="chead" data-nopen="'+esc(n.id)+'" tabindex="0" role="button" aria-expanded="'+open+'"><div class="nar" style="flex:1"><span class="lab">'+esc(n.label)+'</span><span class="terms">'+esc(n.all.slice(0,6).map(show).join(", "))+'</span><div><span class="stage '+n.stc+'">'+n.stage+'</span></div></div><div class="bigscore">'+n.score+"<small>SCORE</small></div></div>"+
+      '<div class="cstats"><div class="cstat"><span>Accounts</span>'+(n.swarm?"0":n.socAu)+'</div><div class="cstat"><span>Coins launched</span>'+n.launchN+'</div><div class="cstat"><span>Accel</span><span class="'+(n.accel>=1.5?"up":n.accel<0.7?"dn":"")+'">'+n.accel.toFixed(1)+'x</span></div><div class="cstat"><span>Reach</span>'+kfmt(n.reach)+'</div><div class="cstat"><span>Token</span>'+(n.leadTok?"$"+esc(n.leadTok.sym||"?")+" "+money(n.leadTok.mcap):"none yet")+'</div><div class="cstat"><span>First seen</span>'+ago(n.first)+"</div></div>"+
+      srcHtml(n,1)+(n.flags.length?flagHtml(n):"")+
+      '<div class="cacts">'+acts.replace('class="rowacts"','class="rowacts" style="justify-content:flex-start"')+'<button type="button" class="btn" data-nopen="'+esc(n.id)+'">'+(open?"Close":"Details")+"</button></div>"+
+      (open?'<div class="drawerbox">'+drawer(n)+"</div>":"")+"</div>";
+  });
+  $("ntbody").innerHTML=rows;$("ncards").innerHTML=cards;
+}
+function drawer(n){
+  const why=n.why.map(w=>'<div class="kv"><span>'+w[0]+"</span><span>"+Math.round(w[1])+(w[2]?" / "+w[2]:"")+"</span></div>").join("");
+  const who=n.authors.slice(0,24).map(a=>'<a href="https://x.com/'+encodeURIComponent(a.a)+'" target="_blank" rel="noopener noreferrer">@'+esc(a.a)+"<small>"+kfmt(a.f)+(a.c>1?" ·"+a.c:"")+"</small></a>").join("");
+  const ps=n.recent.map(p=>'<div class="post"><div class="meta"><span>@'+esc(p.a)+" · "+kfmt(p.f)+"</span><span>"+esc(SRC[p.plat]||p.plat)+(p.k!=="orig"?" "+p.k:"")+"</span><span>"+ago(p.t)+" ago</span>"+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">open ↗</a>':"")+"</div>"+esc(p.text.slice(0,280))+"</div>").join("")||'<span class="foot">Only coin launches so far, nobody posting about it.</span>';
+  const mrw=new Set(mr.get("watch",[]));
+  const toks=n.toks.slice(0,10).map(t=>{const tu=tradeUrl(t.ca);
+    return '<div class="trow"><div class="tn"><b>$'+esc(t.sym||"?")+"</b> "+esc((t.name||"").slice(0,28))+"<br>"+money(t.mcap)+" mcap · "+money(t.liq)+" liq"+(t.c1?' · 1h <span class="'+(t.c1>=0?"up":"dn")+'">'+pct(t.c1)+"</span>":"")+(t.created?" · "+ago(t.created)+" old":"")+(t.mentions?" · "+t.mentions+" post"+(t.mentions>1?"s":""):"")+'<div class="ca">'+esc(t.ca)+'</div></div><div class="tacts"><button type="button" class="icon copy" data-copy="'+esc(t.ca)+'">Copy CA</button>'+(tu?'<a class="icon trade" href="'+esc(tu)+'" target="_blank" rel="noopener noreferrer">Trade</a>':"")+'<a class="icon" href="https://rugcheck.xyz/tokens/'+encodeURIComponent(t.ca)+'" target="_blank" rel="noopener noreferrer">RugCheck</a><a class="icon" href="https://dexscreener.com/solana/'+encodeURIComponent(t.ca)+'" target="_blank" rel="noopener noreferrer">Chart</a><button type="button" class="icon'+(mrw.has(t.ca)?" on":"")+'" data-mrw="'+esc(t.ca)+'">'+(mrw.has(t.ca)?"★ Watching":"☆ Watch coin")+"</button></div></div>"}).join("")||'<span class="foot">No Solana coin found for this yet. Searched DexScreener for "'+esc(show(n.query))+'".</span>';
+  return '<div class="dgrid"><div class="dcard"><h4>Why this score</h4>'+why+'<div class="kv"><span>Accounts with original posts</span><span>'+n.origAu+'</span></div><div class="kv"><span>Posts / coin launches</span><span>'+n.postsN+" / "+n.launchN+'</span></div><div class="kv"><span>Retweet share</span><span>'+Math.round(n.echo*100)+'%</span></div><div class="kv"><span>Last 15 min</span><span>'+n.r15+' items</span></div><div class="kv"><span>100K+ accounts</span><span>'+n.big+'</span></div></div>'+
+    '<div class="dcard wide"><h4>Coins tied to it</h4>'+toks+'</div><div class="dcard wide"><h4>Top posts</h4>'+ps+'</div><div class="dcard"><h4>Who\'s talking</h4><div class="who">'+(who||'<span class="foot">Coin launches only</span>')+"</div></div></div>";
+}
+function coinCard(v){
+  if(!v)return '<p class="foot">No live story matches this coin. That\'s normal for most runners, so it doesn\'t cost points.'+(j7ok?"":" (J7 isn't connected on this device, so only coin launches are checked.)")+"</p>";
+  const n=v.n;const lbl={f:"For",a:"Against",fd:"Against (fading)",s:"Launch swarm",w:"Weak (one account)"}[v.dir];
+  const top=n.recent.slice(0,2).map(p=>'<div class="post"><div class="meta"><span>@'+esc(p.a)+" · "+kfmt(p.f)+"</span><span>"+ago(p.t)+" ago</span>"+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">open ↗</a>':"")+"</div>"+esc(p.text.slice(0,200))+"</div>").join("");
+  return '<div class="kv"><span>Story</span><span>'+esc(n.label)+'</span></div><div class="kv"><span>Verdict</span><span class="'+(v.dir==="f"?"up":v.dir==="a"||v.dir==="fd"?"dn":"")+'">'+lbl+'</span></div><div class="kv"><span>Why</span><span>'+esc(v.text)+'</span></div><div class="kv"><span>Story score / stage</span><span>'+n.score+" · "+n.stage+'</span></div><div class="kv"><span>Score effect (testing)</span><span>'+(v.pts>0?"+":"")+v.pts+' (not added yet)</span></div>'+top+'<p><button type="button" class="btn" data-gonar="'+esc(n.id)+'">Open story</button></p>';
+}
+
+/* ---------- loop ---------- */
+let busy=false,lastSearch=0,soonT=null,coinsRef=()=>[];
+function soon(ms){if(soonT)return;soonT=setTimeout(()=>{soonT=null;refresh(false)},ms||1000)}
+async function refresh(full){
+  if(busy)return;busy=true;
+  try{
+    feedCoins(coinsRef());
+    if(full&&(($("n-src")||{}).value||"both")!=="j7")await pollLaunches();
+    analyze();
+    const now=Date.now();const cas=[];nars.slice(0,25).forEach(n=>n.toks.forEach(t=>{if(!t.priced||now-t.priced>90e3)cas.push(t.ca)}));
+    if(cas.length)await priceCAs(cas);
+    if(full||now-lastSearch>60e3){lastSearch=now;await searchTokens(nars.filter(n=>n.score>=30&&!n.swarm).slice(0,8))}
+    analyze();alertCheck();render();
+    if(full)save();
+    hooks.changed();
+  }catch(e){console.error(e)}finally{busy=false}
+}
+function save(){
+  const now=Date.now();
+  const ps=[...posts.values()].filter(p=>now-p.t<KEEP).sort((a,b)=>b.t-a.t).slice(0,2500).map(p=>{const o=Object.assign({},p);delete o.terms;return o});
+  posts=new Map(ps.map(p=>[p.id,p]));
+  const ls=[...launches.values()].filter(l=>now-l.seen<KEEP).sort((a,b)=>b.seen-a.seen).slice(0,1500).map(l=>{const o=Object.assign({},l);delete o.terms;return o});
+  launches=new Map(ls.map(l=>[l.ca,l]));
+  ns.set("posts",ps);ns.set("launch",ls);ns.set("tf",termFirst);ns.set("disp",[...DISP.entries()].slice(-4000));
+}
+setInterval(()=>{if(dirty){dirty=false;soon(500)}},15000);
+setInterval(()=>refresh(true),60000);
+
+/* ---------- events ---------- */
+function onClick(e){
+  const mu=e.target.closest("[data-mute]");if(mu){e.stopPropagation();const id=show(baseOf(mu.dataset.mute));const cur=$("n-mute").value.trim();$("n-mute").value=(cur?cur+", ":"")+id;mr.set("n-mute",$("n-mute").value);hooks.toast("Muted <b>"+esc(id)+"</b>. Undo it under Muted words.");posts.forEach(p=>delete p.terms);refresh(false);return}
+  const w=e.target.closest("[data-nwatch]");if(w){e.stopPropagation();const id=w.dataset.nwatch;watch.has(id)?watch.delete(id):watch.add(id);ns.set("watch",[...watch]);render();return}
+  const m=e.target.closest("[data-mrw]");if(m){e.stopPropagation();const s=new Set(mr.get("watch",[]));const a=m.dataset.mrw;s.has(a)?s.delete(a):s.add(a);mr.set("watch",[...s]);hooks.watch&&hooks.watch(a,s.has(a));render();return}
+  if(e.target.closest("[data-copy]")||e.target.closest("a"))return;
+  const o=e.target.closest("[data-nopen]");if(o){openId=openId===o.dataset.nopen?null:o.dataset.nopen;render();return}
+  const row=e.target.closest("tr.row");if(!row)return;openId=openId===row.dataset.n?null:row.dataset.n;render();
+}
+function bind(){
+  $("ntbody").addEventListener("click",onClick);$("ncards").addEventListener("click",onClick);
+  $("ncards").addEventListener("keydown",e=>{const o=e.target.closest(".chead[data-nopen]");if(o&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openId=openId===o.dataset.nopen?null:o.dataset.nopen;render()}});
+  $("nthead").addEventListener("click",e=>{const th=e.target.closest("th[data-k]");if(!th)return;const k=th.dataset.k;if(k==="rank"){sortKey="score";sortDir=-1}else if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=(k==="label"||k==="stage"||k==="first")?1:-1}render()});
+  $("nchips").addEventListener("click",e=>{const c=e.target.closest("[data-w]");if(!c)return;chip=chip===c.dataset.w?null:c.dataset.w;render()});
+  ["n-view","n-alert"].forEach(id=>$(id).addEventListener("input",()=>{mr.set(id,$(id).value);render()}));
+  ["n-win","n-minv","n-src"].forEach(id=>$(id).addEventListener("change",()=>{mr.set(id,$(id).value);refresh(id==="n-src")}));
+  $("n-mute").addEventListener("change",()=>{mr.set("n-mute",$("n-mute").value);posts.forEach(p=>delete p.terms);launches.forEach(l=>delete l.terms);refresh(false)});
+  $("n-q").addEventListener("input",render);
+  $("b-nscan").addEventListener("click",()=>refresh(true));
+  $("f-jwt").value=jwt()?"••••••••••":"";
+  $("f-jwt").addEventListener("focus",()=>{if($("f-jwt").value==="••••••••••")$("f-jwt").value=""});
+  $("b-j7").addEventListener("click",()=>{
+    let v=$("f-jwt").value.trim().replace(/^bearer\s+/i,"").replace(/^"|"$/g,"");
+    if(v&&v!=="••••••••••"){if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v)){j7msg("That doesn't look like a J7 token (it should start with eyJ and have two dots).",false);return}
+      try{localStorage.setItem("nr_jwt",v)}catch(e){}$("f-jwt").value="••••••••••"}
+    mr.set("n-host",$("n-host").value);j7Connect();
+  });
+  $("b-j7off").addEventListener("click",()=>j7Disconnect(false));
+  $("n-host").addEventListener("change",()=>mr.set("n-host",$("n-host").value));
+}
+
+window.NR={
+  init(h,getCoins){Object.assign(hooks,h);coinsRef=getCoins||coinsRef;bind();readMute();dot(null,"");render();j7Connect();refresh(true)},
+  refresh,judge,coinCard,live:()=>j7ok,list:()=>nars,open(id){openId=id;chip=null;render()},
+  _t:{ingest,onMeta,termsOf,analyze:()=>{analyze();return nars}}
+};
+})();
+</script>
 
 <script>
 (function(){
@@ -323,7 +897,7 @@ let watch=new Set(store.get("watch",[]));
 let openAddr=null, sortKey="score", sortDir=-1, narrative=null, timer=null, scanning=false, sound=false, scanCount=0;
 const rcCache=new Map();
 
-const SETTINGS=["f-minliq","f-minmc","f-maxmc","f-alert","f-int","f-view","f-trade","f-clanmax","f-clann","f-clanmode","f-clanlook","f-clanrpm","f-roster"];
+const SETTINGS=["f-minliq","f-minmc","f-maxmc","f-alert","f-int","f-view","f-trade","f-clanmax","f-clann","f-clanmode","f-clanlook","f-clanrpm","f-roster","n-view","n-win","n-minv","n-src","n-alert","n-mute","n-host"];
 SETTINGS.forEach(id=>{const v=store.get(id,null);if(v!=null)$(id).value=v;});
 /* one-time: older versions defaulted to paid clan lookups; switch every device to roster-only */
 if(!store.get("mig_roster1",null)){store.set("f-clanmode","roster");$("f-clanmode").value="roster";store.set("mig_roster1",1)}
@@ -495,6 +1069,7 @@ async function scan(){
   for(const [a,t] of tokens){if(!t.src.has("gt")&&!t.dsPriced)tokens.delete(a)}
   if(!tokens.size&&prev.size)tokens=prev;
   tokens.forEach(evaluate);
+  applyNar();
   scanCount++;
   alertCheck();
   safetyRun();
@@ -503,6 +1078,7 @@ async function scan(){
   scanning=false;$("b-scan").textContent="Scan now";
   render();
   seen=new Set([...seen,...tokens.keys()].slice(-3000));store.set("seen",[...seen]);
+  if(window.NR)NR.refresh(false);
 }
 
 /* ---------- alerts ---------- */
@@ -533,16 +1109,22 @@ function currentList(){
   let list=view==="watch"?[...tokens.values()].filter(t=>watch.has(t.addr)):passing();
   if(view==="hot")list=list.filter(t=>t.score>=lvl);
   if(view==="ign")list=list.filter(t=>t.stage==="Igniting");
+  if(view==="story")list=list.filter(t=>t.nv&&(t.nv.dir==="f"||t.nv.dir==="s"));
   if(view==="clan")list=list.filter(t=>{const r=clanRes.get(t.addr);return r&&!r.running&&!r.err&&r.top&&r.top.count>=2});
   list.forEach(t=>{t.clanS=clanSortVal(t)});
-  if(narrative)list=list.filter(t=>(t.sym+" "+t.name+" "+t.desc).toLowerCase().includes(narrative));
+  if(narrative&&narrative[0]==="@")list=list.filter(t=>t.nv&&t.nv.id===narrative.slice(1));
+  else if(narrative)list=list.filter(t=>(t.sym+" "+t.name+" "+t.desc).toLowerCase().includes(narrative));
   if(q)list=list.filter(t=>(t.sym+" "+t.name+" "+t.addr).toLowerCase().includes(q));
   const key={rank:"score",sym:"sym",stage:"stage",score:"score",mcap:"mcap",liq:"liq",c5:"c5",c1:"c1",c24:"c24",v1:"v1",accel:"accel",buyers:"buyers",bs:"bs",age:"ageMin",clan:"clanS"}[sortKey]||"score";
   list.sort((a,b)=>{const x=a[key],y=b[key];return (typeof x==="string"?String(x).localeCompare(y):(x-y))*sortDir});
   return list;
 }
 function renderChips(){
-  const n=narratives(passing());const box=$("chips");
+  const box=$("chips");
+  const live=window.NR?NR.list().filter(n=>!n.swarm&&n.solid&&n.socAu>=2).slice(0,8):[];
+  if(live.length){const cnt={};passing().forEach(t=>{if(t.nv&&t.nv.dir!=="w")cnt[t.nv.id]=(cnt[t.nv.id]||0)+1});
+    box.innerHTML='<span class="lbl">Live stories</span>'+live.map(n=>'<button type="button" class="chip'+(narrative==="@"+n.id?" on":"")+'" data-w="@'+esc(n.id)+'" title="'+esc(n.socAu+" accounts · score "+n.score)+'">'+esc(n.label.split(" · ")[0])+"<b>"+(cnt[n.id]||0)+"</b></button>").join("")+(narrative?'<button type="button" class="chip" data-w="">Clear ×</button>':"");return}
+  const n=narratives(passing());
   box.innerHTML='<span class="lbl">Hot narratives</span>'+(n.length?n.map(([w,c])=>'<button type="button" class="chip'+(narrative===w?" on":"")+'" data-w="'+esc(w)+'">'+esc(w)+"<b>"+c+"</b></button>").join(""):'<span class="foot">No shared theme across 3+ tokens yet</span>')+(narrative?'<button type="button" class="chip" data-w="">Clear ×</button>':"");
 }
 function render(){
@@ -555,9 +1137,10 @@ function render(){
     const fresh=scanCount>0&&!seen.has(t.addr);
     const tu=tradeUrl(t.addr);
     const b=[];if(t.trendRank<99)b.push('<span class="bdg tr">TREND #'+t.trendRank+"</span>");if(t.src.has("new"))b.push('<span class="bdg new">NEW POOL</span>');if(t.cto)b.push('<span class="bdg cto">CTO</span>');if(t.profile)b.push('<span class="bdg">PROFILE</span>');if(t.boost)b.push('<span class="bdg paid">BOOST '+t.boost+"</span>");
+    if(t.nv){const v=t.nv;if(v.dir==="f")b.push('<span class="bdg story" title="'+esc(v.label+" · "+v.text)+'">STORY</span>');else if(v.dir==="s")b.push('<span class="bdg swm" title="'+esc(v.label+" · "+v.text)+'">SWARM</span>');else if(v.dir==="w")b.push('<span class="bdg weak" title="'+esc(v.label+" · "+v.text)+'">STORY?</span>')}
     h+='<tr class="row'+(fresh?" fresh":"")+(t.score<lvl/2?" muted":"")+'" data-a="'+esc(t.addr)+'">'+
       '<td class="l">'+(i+1)+"</td>"+
-      '<td class="l"><div class="tok">'+(t.img?'<img src="'+esc(t.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ph"></span>')+'<div><div class="sym">'+esc(t.sym||"?")+'</div><div class="nm">'+esc(t.name)+'</div><div class="badges">'+b.join("")+"</div></div></div></td>"+
+      '<td class="l"><div class="tok">'+(t.img?'<img src="'+esc(t.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ph"></span>')+'<div><div class="sym">'+esc(t.sym||"?")+'</div><div class="nm">'+esc(t.name)+'</div><div class="badges">'+b.join("")+"</div>"+(t.nv&&t.nv.dir==="f"?'<div class="storyline">'+esc(t.nv.label)+"</div>":"")+"</div></div></td>"+
       '<td class="l"><span class="stage '+t.stc+'">'+t.stage+"</span></td>"+
       '<td><div class="score"><span>'+t.score+'</span><span class="bar"><i style="width:'+t.score+'%;background:'+(t.score>=lvl?"var(--accent)":t.score>=lvl*.7?"var(--hot)":"var(--faint)")+'"></i></span></div></td>'+
       "<td>"+money(t.mcap)+"</td><td>"+money(t.liq)+"</td>"+
@@ -565,7 +1148,7 @@ function render(){
       "<td>"+money(t.v1)+"</td><td>"+(t.accel?t.accel.toFixed(1)+"x":"–")+"</td>"+
       "<td>"+(t.buyers||"–")+'</td><td class="'+(t.bs>=1?"up":"dn")+'">'+(t.bs?t.bs.toFixed(2):"–")+"</td>"+
       "<td>"+age(t.ageMin)+"</td>"+
-      '<td><div class="flags">'+t.flags.map(f=>'<span class="flag'+(f[1]==="w"?" w":"")+'">'+f[0]+"</span>").join("")+"</div></td>"+
+      '<td><div class="flags">'+allFlags(t).map(f=>'<span class="flag'+(f[1]==="w"?" w":"")+'">'+f[0]+"</span>").join("")+"</div></td>"+
       "<td>"+clanCell(t.addr)+"</td>"+
       '<td><div class="rowacts"><button type="button" class="icon copy" data-copy="'+esc(t.addr)+'">Copy CA</button>'+(tu?'<a class="icon trade" href="'+esc(tu)+'" target="_blank" rel="noopener noreferrer">Trade</a>':"")+'<button type="button" class="icon'+(watch.has(t.addr)?" on":"")+'" data-watch="'+esc(t.addr)+'" aria-label="Watch">★</button></div></td></tr>';
     if(openAddr===t.addr)h+='<tr class="drawer"><td colspan="17">'+drawer(t,"t")+"</td></tr>";
@@ -575,6 +1158,8 @@ function render(){
   $("cards").innerHTML=c;
   if(openAddr&&tokens.has(openAddr))loadRug(openAddr);
 }
+function allFlags(t){const f=t.flags.slice();if(t.nv&&t.nv.dir==="a")f.push(["SHILL STORY","r"]);if(t.nv&&t.nv.dir==="fd")f.push(["STORY FADING","w"]);return f}
+function applyNar(){if(!window.NR)return "";let sig="";tokens.forEach(t=>{t.nv=NR.judge(t);if(t.nv)sig+=t.addr.slice(0,6)+t.nv.dir+t.nv.id+"|"});return sig}
 function card(t,i,fresh,lvl,tu,b){
   const stat=(k,v,cl)=>'<div class="cstat"><span>'+k+'</span><span class="'+(cl||"")+'">'+v+"</span></div>";
   return '<div class="card'+(fresh?" fresh":"")+(t.score<lvl/2?" muted":"")+'">'+
@@ -585,7 +1170,7 @@ function card(t,i,fresh,lvl,tu,b){
    (b.length?'<div class="badges">'+b.join("")+"</div>":"")+
    '<div class="cstats">'+stat("Mcap",money(t.mcap))+stat("Liq",money(t.liq))+stat("Vol 1h",money(t.v1))+stat("5m",pct(t.c5),cls(t.c5))+stat("1h",pct(t.c1),cls(t.c1))+stat("24h",pct(t.c24),cls(t.c24))+stat("Buyers 1h",t.buyers||"–")+stat("B/S",t.bs?t.bs.toFixed(2):"–",t.bs>=1?"up":"dn")+stat("Accel",t.accel?t.accel.toFixed(1)+"x":"–")+"</div>"+
    (clanRes.has(t.addr)?'<div class="flags" style="justify-content:flex-start;max-width:none;margin:0">'+clanCell(t.addr)+"</div>":"")+
-   (t.flags.length?'<div class="flags">'+t.flags.map(f=>'<span class="flag'+(f[1]==="w"?" w":"")+'">'+f[0]+"</span>").join("")+"</div>":"")+
+   (allFlags(t).length?'<div class="flags">'+allFlags(t).map(f=>'<span class="flag'+(f[1]==="w"?" w":"")+'">'+f[0]+"</span>").join("")+"</div>":"")+
    '<div class="cacts"><button type="button" class="btn copy" data-copy="'+esc(t.addr)+'">Copy address</button>'+(tu?'<a class="btn trade" href="'+esc(tu)+'" target="_blank" rel="noopener noreferrer">Trade</a>':"")+
    '<button type="button" class="btn" data-open="'+esc(t.addr)+'">'+(openAddr===t.addr?"Hide":"Details")+'</button><button type="button" class="btn'+(watch.has(t.addr)?" on":"")+'" data-watch="'+esc(t.addr)+'" aria-label="Watch">★</button></div>'+
    (openAddr===t.addr?'<div class="drawerbox">'+drawer(t,"c")+"</div>":"")+
@@ -599,6 +1184,7 @@ function drawer(t,pfx){
    '<div class="dcard"><h4>Why this score</h4><div class="why">'+t.why.map(w=>'<div class="kv"><span>'+w[0]+"</span><span>"+Math.round(w[1])+" / "+w[2]+"</span></div>").join("")+'<div class="kv"><span>Flag penalties</span><span>'+(t.flags.length?t.flags.map(f=>f[0]).join(", "):"none")+"</span></div></div></div>"+
    '<div class="dcard"><h4>Flow</h4><div class="kv"><span>Buys / sells 1h</span><span>'+t.b1+" / "+t.s1+'</span></div><div class="kv"><span>Unique buyers / sellers 1h</span><span>'+(t.buyers||"–")+" / "+(t.sellers||"–")+'</span></div><div class="kv"><span>Vol 5m / 1h / 24h</span><span>'+money(t.v5)+" / "+money(t.v1)+" / "+money(t.v24)+'</span></div><div class="kv"><span>24h vol ÷ liquidity</span><span>'+(t.liq?(t.v24/t.liq).toFixed(1)+"x":"–")+'</span></div><div class="kv"><span>Liquidity ÷ mcap</span><span>'+(t.mcap?(t.liq/t.mcap*100).toFixed(1)+"%":"–")+"</span></div></div>"+
    '<div class="dcard"><h4>Safety (RugCheck)</h4><div data-rc="'+esc(t.addr)+'" id="rc-'+pfx+"-"+esc(t.addr)+'" class="why">Loading…</div></div>'+
+   '<div class="dcard wide"><h4>Narrative check</h4>'+(window.NR?NR.coinCard(t.nv):"")+"</div>"+
    '<div class="dcard wide"><h4>Clan check</h4>'+clanDetail(t)+"</div>"+
    '<div class="dcard"><h4>Check the attention</h4><div class="links">'+links.map(l=>'<a href="'+esc(l[1])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+"</a>").join("")+'</div><p class="ca">'+esc(t.addr)+' <button type="button" class="icon copy" data-copy="'+esc(t.addr)+'">Copy CA</button></p>'+(t.desc?'<p class="ca">'+esc(t.desc)+"</p>":"")+"</div>"+
   "</div>";
@@ -901,8 +1487,12 @@ function trRecord(){
     if(!t.safeChecked&&t.score>=lvl-10&&t.stage!=="Dumping")return; // wait for the safety check on likely alerts
     added++;
     const cr=clanRes.get(t.addr);const cg=cr&&!cr.running&&!cr.err?rate(cr).c||"n":"";
-    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"&&!t.danger?1:0,dg:t.danger?1:0,ver:7,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" ")});
+    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"&&!t.danger?1:0,dg:t.danger?1:0,ver:10,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" "),
+      j7:window.NR&&NR.live()?1:0,nr:t.nv?t.nv.dir:"n",nrs:t.nv?t.nv.score:0,nrv:t.nv?t.nv.voices:0,nrp:t.nv?t.nv.pts:0,nl:t.nv?t.nv.label.slice(0,48):""});
   });
+  // a story that forms within 1h after logging still counts (marked as "came after")
+  const now=Date.now();trLog.forEach(r=>{if(!(r.ver>=10)||r.nr!=="n"||now-r.t0>36e5)return;const t=tokens.get(r.a);if(!t||!t.nv)return;
+    Object.assign(r,{nr:t.nv.dir,nrs:t.nv.score,nrv:t.nv.voices,nrp:t.nv.pts,nl:t.nv.label.slice(0,48),nrt:Math.max(1,Math.round((now-r.t0)/60000))});if(window.NR&&NR.live())r.j7=1;added=added||1});
   // attach clan ratings that came in within 1h of logging
   trLog.forEach(r=>{if(r.cl)return;const cr=clanRes.get(r.a);if(cr&&!cr.running&&!cr.err&&cr.ts-r.t0<36e5)r.cl=rate(cr).c||"n"});
   if(added)trSave();
@@ -949,8 +1539,12 @@ function trGroups(){
    ["Liquidity",r=>band(r.lq,[1e4,25e3,1e5],["under $10K","$10–25K","$25–100K","$100K+"])],
    ["Coin age",r=>band(r.age,[60,360,1440],["under 1h","1–6h","6–24h","over 1 day"])],
    ["Already up in last 1h",r=>band(r.c1,[25,100,300],["under 25%","25–100%","100–300%","300%+"])],
-   ["Acceleration",r=>band(r.ac,[1.5,3],["under 1.5x","1.5–3x","3x+"])]
-  ].forEach(([name,fn])=>{const m={};L.forEach(r=>{const k=fn(r);(m[k]=m[k]||[]).push(r)});Object.keys(m).forEach(k=>G.push([name+": "+k,m[k]]))});
+   ["Acceleration",r=>band(r.ac,[1.5,3],["under 1.5x","1.5–3x","3x+"])],
+   ["Narrative",r=>!(r.ver>=10)?null:r.nr==="n"?(r.j7?"no story (J7 live)":"no story (J7 off)"):({f:"on a live story (for)",a:"shill story (against)",fd:"story fading (against)",s:"launch swarm, no posts",w:"one account only"})[r.nr]],
+   ["Story timing",r=>r.ver>=10&&r.nr&&r.nr!=="n"?(r.nrt?"story formed after the coin was logged":"story already live when logged"):null],
+   ["Story score",r=>r.ver>=10&&r.nr==="f"?band(r.nrs,[50,70],["under 50","50–69","70+"]):null],
+   ["Story accounts",r=>r.ver>=10&&r.nr==="f"?band(r.nrv,[4,8],["2–3","4–7","8+"]):null]
+  ].forEach(([name,fn])=>{const m={};L.forEach(r=>{const k=fn(r);if(k==null)return;(m[k]=m[k]||[]).push(r)});Object.keys(m).forEach(k=>G.push([name+": "+k,m[k]]))});
   return G;
 }
 function trRender(){
@@ -967,8 +1561,8 @@ function trRender(){
     (recent?'<h4 style="margin:14px 0 4px;font:600 10px var(--mono);color:var(--faint)">RECENT ALERTS</h4><div class="cwrap"><table class="ctable"><tr><th>Coin</th><th>Score</th><th>Mcap</th><th>Best 1h</th><th>Best 6h</th><th>Best 24h</th><th>At 24h</th></tr>'+recent+"</table></div>":"");
 }
 function trExport(){
-  const head="symbol,addr,logged,ver,danger,score,stage,mcap,liq,age_min,chg1h,accel,buy_sell,buyers1h,alert,clan,flags,best1h,best6h,best24h,low24h,at24h";
-  const lines=trLog.map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.ver||"",r.dg||0,r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||""].join(","));
+  const head="symbol,addr,logged,ver,danger,score,stage,mcap,liq,age_min,chg1h,accel,buy_sell,buyers1h,alert,clan,flags,best1h,best6h,best24h,low24h,at24h,j7_live,narrative,nar_score,nar_accounts,nar_pts_testing,nar_min_after,nar_label";
+  const lines=trLog.map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.ver||"",r.dg||0,r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||"",r.j7==null?"":r.j7,r.nr||"",r.nrs||"",r.nrv||"",r.nrp||"",r.nrt||"",'"'+String(r.nl||"").replace(/"/g,"'")+'"'].join(","));
   return "Meme Radar track record ("+new Date().toLocaleString()+")\n"+head+"\n"+lines.join("\n");
 }
 
@@ -1033,6 +1627,13 @@ $("b-notify").addEventListener("click",async()=>{
 });
 try{if(window.Notification&&Notification.permission==="granted"){$("b-notify").classList.add("on");$("b-notify").textContent="Desktop alerts on"}}catch(e){}
 function schedule(){clearInterval(timer);const s=num($("f-int").value);if(s>0)timer=setInterval(()=>{if(!document.hidden||sound)scan()},s*1000)}
+/* tabs */
+function showTab(tab){const nar=tab==="nar";$("view-coins").hidden=nar;$("view-nar").hidden=!nar;document.querySelectorAll(".vtab").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on))});store.set("tab",tab)}
+document.querySelector(".vtabs").addEventListener("click",e=>{const b=e.target.closest(".vtab");if(b)showTab(b.dataset.tab)});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-gonar]");if(!g)return;e.stopPropagation();showTab("nar");if(window.NR)NR.open(g.dataset.gonar);window.scrollTo(0,0)});
+if(/^#nar/.test(location.hash)){showTab("nar");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}else if(store.get("tab","coins")==="nar")showTab("nar");
+let narSig="";
+if(window.NR)NR.init({toast,beep,changed(){const s=applyNar();if(s!==narSig){narSig=s;try{trRecord()}catch(e){}render()}else renderChips()},watch(a,on){on?watch.add(a):watch.delete(a);render()}},()=>[...tokens.values()]);
 schedule();scan();
 })();
 </script>
