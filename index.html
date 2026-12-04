@@ -222,7 +222,7 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v10 · Dec 1</span></h1>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v11 · Dec 3</span></h1>
       <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
@@ -305,8 +305,8 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
   <details class="settings" id="trackset">
     <summary>Track record: how Meme Radar's picks actually did</summary>
     <div class="setgrid">
-      <p>Every coin that passes your filters is logged the first time it shows up, with its score, stage and clan rating at that moment. Later, Meme Radar pulls its price chart and records how high it went within 1h, 6h and 24h, and whether it died. <b>Runner</b> = hit 2x within 24h. <b>Died</b> = down 70%+ at the 24h mark. It only logs while the page is open, so leaving it open on your computer works best. Give it a few days and 50+ coins before trusting the numbers.</p>
-      <div class="clanbar"><button class="btn" id="b-trcopy" type="button">Copy results for Claude</button><button class="btn" id="b-trclear" type="button">Reset log</button><span id="tr-msg"></span></div>
+      <p>Every coin that passes your filters is logged the first time it shows up, with its score, stage and clan rating at that moment. Later, Meme Radar pulls its price chart and records how high it went within 1h, 6h and 24h, and whether it died. <b>Runner</b> = hit 2x within 24h. <b>Died</b> = down 70%+ at the 24h mark. The <b>always-on log</b> is kept by a scanner on GitHub that runs about every 15 minutes, even when your devices are off, so every device sees the same results. Give it a few days and a few hundred coins before trusting the numbers.</p>
+      <div class="clanbar"><select id="tr-src" aria-label="Which log to show"><option value="cloud">Always-on log (all devices)</option><option value="local">This device only</option></select><button class="btn" id="b-trcopy" type="button">Copy results for Claude</button><button class="btn" id="b-trclear" type="button">Reset log</button><span id="tr-msg"></span></div>
       <div id="tr-out"></div>
     </div>
   </details>
@@ -432,7 +432,7 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
   </details>
   </div>
 
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks, your J7 feed for narratives. Research tool only, not financial advice. · Meme Radar v10 (Dec 1): narratives merged in</div>
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks, your J7 feed for narratives. Research tool only, not financial advice. · Meme Radar v11 (Dec 3): always-on log, safety check on every coin</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 <script>
@@ -1468,8 +1468,11 @@ async function safetyRun(){
   try{
     const lvl=num($("f-alert").value);
     const list=passing().filter(t=>t.stage!=="Dumping").sort((a,b)=>b.score-a.score);
-    const want=list.slice(0,10).concat(list.filter(t=>t.score>=lvl-10)).filter((t,i,a)=>a.indexOf(t)===i)
-      .filter(t=>{const r=safeRes.get(t.addr);return !r||Date.now()-r.ts>SAFE_TTL}).slice(0,6);
+    // every coin that passes the filters gets checked: likely alerts first, then anything never checked, then stale re-checks of the top 10
+    const stale=t=>{const r=safeRes.get(t.addr);return !r||Date.now()-r.ts>SAFE_TTL};
+    const never=t=>!safeRes.has(t.addr);
+    const want=list.filter(t=>t.score>=lvl-10&&stale(t)).concat(list.filter(never),list.slice(0,10).filter(stale))
+      .filter((t,i,a)=>a.indexOf(t)===i).slice(0,8);
     let changed=false;
     for(const t of want){safeRes.set(t.addr,await safetyCheck(t));changed=true;await sleep(400)}
     if(changed){saveSafe();tokens.forEach(evaluate);alertCheck();try{trRecord()}catch(e){}render()}
@@ -1478,21 +1481,25 @@ async function safetyRun(){
 
 /* ---------- track record (forward test) ---------- */
 let trLog=store.get("trlog",[]);let trBusy=false;
-const TR_MAX=2500,TR_DAY=864e5;
+const TR_MAX=5000,TR_DAY=864e5;
 function trSave(){if(trLog.length>TR_MAX)trLog=trLog.slice(-TR_MAX);store.set("trlog",trLog)}
 function trRecord(){
   const lvl=num($("f-alert").value);const have=new Set(trLog.map(r=>r.a));let added=0;
   passing().forEach(t=>{
     if(have.has(t.addr)||!t.price||!t.pair||added>=60)return;
+    if(t.score==null||!isFinite(t.score)||!t.stage)return; // not scored yet: log it on the next scan
     if(!t.safeChecked&&t.score>=lvl-10&&t.stage!=="Dumping")return; // wait for the safety check on likely alerts
     added++;
     const cr=clanRes.get(t.addr);const cg=cr&&!cr.running&&!cr.err?rate(cr).c||"n":"";
-    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"&&!t.danger?1:0,dg:t.danger?1:0,ver:10,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" "),
+    trLog.push({a:t.addr,s:t.sym,p:t.pair,t0:Date.now(),p0:t.price,mc:t.mcap,lq:t.liq,sc:t.score,st:t.stage,ac:+(t.accel||0).toFixed(2),bs:+(t.bs||0).toFixed(2),by:t.buyers||0,age:Math.round(t.ageMin),c1:+(t.c1||0).toFixed(1),al:t.score>=lvl&&t.stage!=="Dumping"&&!t.danger?1:0,dg:t.danger?1:0,sf:t.safeChecked?1:0,ver:11,cl:cg,fl:(t.flags||[]).map(f=>f[0]).join(" "),
       j7:window.NR&&NR.live()?1:0,nr:t.nv?t.nv.dir:"n",nrs:t.nv?t.nv.score:0,nrv:t.nv?t.nv.voices:0,nrp:t.nv?t.nv.pts:0,nl:t.nv?t.nv.label.slice(0,48):""});
   });
   // a story that forms within 1h after logging still counts (marked as "came after")
   const now=Date.now();trLog.forEach(r=>{if(!(r.ver>=10)||r.nr!=="n"||now-r.t0>36e5)return;const t=tokens.get(r.a);if(!t||!t.nv)return;
     Object.assign(r,{nr:t.nv.dir,nrs:t.nv.score,nrv:t.nv.voices,nrp:t.nv.pts,nl:t.nv.label.slice(0,48),nrt:Math.max(1,Math.round((now-r.t0)/60000))});if(window.NR&&NR.live())r.j7=1;added=added||1});
+  // attach the safety check if it finished within 1h of logging
+  trLog.forEach(r=>{if(r.sf||!(r.ver>=11)||now-r.t0>36e5)return;const t=tokens.get(r.a);if(!t||!t.safeChecked)return;
+    r.sf=1;r.dg=t.danger?1:0;r.fl=(t.flags||[]).map(f=>f[0]).join(" ");added=added||1});
   // attach clan ratings that came in within 1h of logging
   trLog.forEach(r=>{if(r.cl)return;const cr=clanRes.get(r.a);if(cr&&!cr.running&&!cr.err&&cr.ts-r.t0<36e5)r.cl=rate(cr).c||"n"});
   if(added)trSave();
@@ -1501,7 +1508,8 @@ async function trOutcomes(){
   if(trBusy)return;trBusy=true;
   try{
     const now=Date.now();
-    const due=trLog.filter(r=>!r.done&&now-r.t0>36e5&&(!r.chk||now-r.chk>(now-r.t0>TR_DAY?6e5:18e5))).sort((a,b)=>a.t0-b.t0).slice(0,6);
+    // grade after 1h (early read), every 6h after that, and once more after 24h (final); retry failures after 10 min
+    const due=trLog.filter(r=>!r.done&&now-r.t0>36e5&&(!r.chk||(r.chk-r.t0<TR_DAY&&now-r.t0>TR_DAY&&now-r.chk>6e5)||now-r.chk>(r.h24?216e5:6e5))).sort((a,b)=>a.t0-b.t0).slice(0,10);
     for(const r of due){
       r.chk=now;
       try{
@@ -1521,6 +1529,13 @@ async function trOutcomes(){
   }finally{trBusy=false}
   trRender();
 }
+const CLOUD_URL="https://raw.githubusercontent.com/TheBlackGrinch/meme-radar/data/trlog.json";
+let trCloud=null;
+function trView(){return ($("tr-src")&&$("tr-src").value==="local")||!trCloud?trLog:trCloud.log}
+async function trLoadCloud(){
+  try{const r=await fetch(CLOUD_URL+"?t="+Math.floor(Date.now()/3e5),{cache:"no-store"});if(!r.ok)return;
+    const j=await r.json();if(j&&Array.isArray(j.log)){trCloud=j;trRender()}}catch(e){}
+}
 function trStats(rows){
   const g=rows.filter(r=>r.h24);const n=g.length;if(!n)return null;
   const run=g.filter(r=>r.h24>=2).length,big=g.filter(r=>r.h24>=5).length,quick=g.filter(r=>r.h1>=1.5).length;
@@ -1529,7 +1544,7 @@ function trStats(rows){
   return {n,run:run/n,big:big/n,quick:quick/n,died:died/n,med};
 }
 function trGroups(){
-  const L=trLog;const band=(v,cuts,labels)=>{for(let i=0;i<cuts.length;i++)if(v<cuts[i])return labels[i];return labels[labels.length-1]};
+  const L=trView();const band=(v,cuts,labels)=>{for(let i=0;i<cuts.length;i++)if(v<cuts[i])return labels[i];return labels[labels.length-1]};
   const G=[["Everything logged (baseline)",L],["Alerts (score ≥ your alert level)",L.filter(r=>r.al)]];
   [["Score",r=>band(r.sc,[50,70,85],["under 50","50–69","70–84","85+"])],
    ["Stage",r=>r.st],
@@ -1549,20 +1564,21 @@ function trGroups(){
 }
 function trRender(){
   const out=$("tr-out");if(!out)return;
-  const graded=trLog.filter(r=>r.h24).length,pending=trLog.length-graded;
-  $("tr-msg").textContent=trLog.length+" coins logged · "+graded+" graded · "+pending+" waiting"+(trLog.length?" · since "+new Date(trLog[0].t0).toLocaleDateString():"");
-  const base=trStats(trLog);
+  const V=trView(),cloud=V!==trLog;
+  const graded=V.filter(r=>r.h24).length,pending=V.length-graded;
+  $("tr-msg").textContent=(cloud?"Always-on log: ":"This device: ")+V.length+" coins logged · "+graded+" graded · "+pending+" waiting"+(V.length?" · since "+new Date(V[0].t0).toLocaleDateString():"")+(cloud&&trCloud.updated?" · updated "+new Date(trCloud.updated).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"")+(!trCloud?" · always-on log not available yet":"");
+  const base=trStats(V);
   if(!base){out.innerHTML='<p class="foot">No results yet. Coins get their first grade 1 hour after they\'re logged.</p>';return}
   const rows=trGroups().map(([k,rs])=>{const st=trStats(rs);if(!st)return "";const lift=base.run?st.run/base.run:0;
     return "<tr><td>"+esc(k)+"</td><td>"+st.n+'</td><td class="'+(lift>=1.3&&st.n>=10?"up":lift<=.7&&st.n>=10?"dn":"")+'">'+(st.run*100).toFixed(0)+"%</td><td>"+(st.big*100).toFixed(0)+"%</td><td>"+(st.quick*100).toFixed(0)+"%</td><td>"+st.med.toFixed(2)+"x</td><td>"+(st.died*100).toFixed(0)+"%</td></tr>"}).join("");
-  const recent=trLog.filter(r=>r.al&&r.h24).slice(-12).reverse().map(r=>"<tr><td>"+esc(r.s)+"</td><td>"+r.sc+"</td><td>"+money(r.mc)+"</td><td>"+(r.h1||0)+"x</td><td>"+(r.h6||0)+"x</td><td class=\""+(r.h24>=2?"up":"")+"\">"+r.h24+"x</td><td class=\""+(r.cl24&&r.cl24<=.3?"dn":"")+"\">"+(r.cl24||"–")+"x</td></tr>").join("");
+  const recent=V.filter(r=>r.al&&r.h24).slice(-12).reverse().map(r=>"<tr><td>"+esc(r.s)+"</td><td>"+r.sc+"</td><td>"+money(r.mc)+"</td><td>"+(r.h1||0)+"x</td><td>"+(r.h6||0)+"x</td><td class=\""+(r.h24>=2?"up":"")+"\">"+r.h24+"x</td><td class=\""+(r.cl24&&r.cl24<=.3?"dn":"")+"\">"+(r.cl24||"–")+"x</td></tr>").join("");
   out.innerHTML='<div class="cwrap"><table class="ctable"><tr><th>Group</th><th>Coins</th><th>Runner 2x</th><th>5x</th><th>+50% in 1h</th><th>Median best</th><th>Died</th></tr>'+rows+"</table></div>"+
     '<p class="foot">Green = this group produced runners at 1.3x+ the baseline rate (10+ coins). Red = 0.7x or worse. "Median best" is the typical highest point within 24h vs. the price when logged; real trades get less.</p>'+
     (recent?'<h4 style="margin:14px 0 4px;font:600 10px var(--mono);color:var(--faint)">RECENT ALERTS</h4><div class="cwrap"><table class="ctable"><tr><th>Coin</th><th>Score</th><th>Mcap</th><th>Best 1h</th><th>Best 6h</th><th>Best 24h</th><th>At 24h</th></tr>'+recent+"</table></div>":"");
 }
 function trExport(){
   const head="symbol,addr,logged,ver,danger,score,stage,mcap,liq,age_min,chg1h,accel,buy_sell,buyers1h,alert,clan,flags,best1h,best6h,best24h,low24h,at24h,j7_live,narrative,nar_score,nar_accounts,nar_pts_testing,nar_min_after,nar_label";
-  const lines=trLog.map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.ver||"",r.dg||0,r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||"",r.j7==null?"":r.j7,r.nr||"",r.nrs||"",r.nrv||"",r.nrp||"",r.nrt||"",'"'+String(r.nl||"").replace(/"/g,"'")+'"'].join(","));
+  const lines=trView().map(r=>[r.s,r.a,new Date(r.t0).toISOString(),r.ver||"",r.dg||0,r.sc,r.st,Math.round(r.mc),Math.round(r.lq),r.age,r.c1,r.ac,r.bs,r.by,r.al,r.cl,'"'+(r.fl||"")+'"',r.h1||"",r.h6||"",r.h24||"",r.lo||"",r.cl24||"",r.j7==null?"":r.j7,r.nr||"",r.nrs||"",r.nrv||"",r.nrp||"",r.nrt||"",'"'+String(r.nl||"").replace(/"/g,"'")+'"'].join(","));
   return "Meme Radar track record ("+new Date().toLocaleString()+")\n"+head+"\n"+lines.join("\n");
 }
 
@@ -1607,6 +1623,9 @@ $("b-trcopy").addEventListener("click",async()=>{const txt=trExport();
   catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.className="roster";ta.style.minHeight="160px";$("tr-out").prepend(ta);ta.select();$("tr-msg").textContent="Copy didn't work automatically. Select the text in the box and copy it."}});
 $("b-trclear").addEventListener("click",()=>{if($("b-trclear").dataset.sure){trLog=[];trSave();trRender();$("b-trclear").textContent="Reset log";delete $("b-trclear").dataset.sure}else{$("b-trclear").dataset.sure=1;$("b-trclear").textContent="Tap again to erase the log";setTimeout(()=>{delete $("b-trclear").dataset.sure;$("b-trclear").textContent="Reset log"},4000)}});
 trRender();
+try{$("tr-src").value=store.get("trsrc","cloud")}catch(e){}
+$("tr-src").addEventListener("change",()=>{store.set("trsrc",$("tr-src").value);trRender()});
+trLoadCloud();setInterval(trLoadCloud,6e5);
 $("b-paste").addEventListener("click",()=>{
   const v=($("f-paste").value||"").trim();const m=v.match(/#s=([A-Za-z0-9_-]+)/)||v.match(/^([A-Za-z0-9_-]{20,})$/);
   if(!m){$("paste-msg").textContent="That doesn't look like a settings link. It should contain #s= followed by a long code.";return}

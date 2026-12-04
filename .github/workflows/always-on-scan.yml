@@ -1,0 +1,51 @@
+name: Always-on scan
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: always-on-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the saved log (data branch)
+        run: |
+          mkdir -p data
+          if git fetch -q --depth=1 origin data; then
+            git show FETCH_HEAD:trlog.json > data/trlog.json || true
+            git show FETCH_HEAD:safe.json > data/safe.json || true
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install headless browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Run Meme Radar for a few minutes
+        run: node scripts/cloud-scan.mjs data
+
+      - name: Save the log (one small commit, replaced each run)
+        run: |
+          mkdir -p /tmp/out && cp data/trlog.json data/safe.json /tmp/out/
+          cd /tmp/out
+          git init -q -b data
+          git config user.name "meme-radar-bot"
+          git config user.email "meme-radar-bot@users.noreply.github.com"
+          git add trlog.json safe.json
+          git commit -q -m "Always-on scan $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
