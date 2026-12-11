@@ -214,6 +214,17 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
 .bdg.swm{color:var(--hot);border-style:dashed;border-color:rgba(255,181,71,.5)}
 .bdg.weak{color:var(--dim)}
 .storyline{font:11px var(--mono);color:var(--accent);margin-top:2px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deskhead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.roles{display:flex;flex-wrap:wrap;gap:6px}.roles span{font:11px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:4px 8px}.roles b{color:var(--accent);margin-right:4px}
+.dsec{margin:6px 0 0;font:600 13px var(--mono)}
+.deskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card.plan{border-color:rgba(77,255,176,.35)}
+.thesis{font-size:13px;color:var(--dim);line-height:1.45}.thesis b{color:var(--text,#e8eef5)}
+.vetonow{font:600 12px var(--mono);color:var(--bad)}
+.vetolist{display:flex;flex-direction:column;gap:6px}
+.veto{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.veto .vwhy{flex:1;display:flex;flex-wrap:wrap;gap:4px}
+.desktable td,.desktable th{white-space:nowrap}.desktable td.foot{white-space:normal;min-width:220px}
+#view-desk{display:flex;flex-direction:column;gap:inherit}#view-desk[hidden]{display:none}
 #view-coins,#view-nar{display:flex;flex-direction:column;gap:inherit}
 #view-coins[hidden],#view-nar[hidden]{display:none}
 </style>
@@ -222,7 +233,7 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v11 · Dec 3</span></h1>
+      <h1><span class="sweep" aria-hidden="true"></span>Meme Radar <span class="ver" id="ver">v12 · Dec 11</span></h1>
       <div class="sub">Solana tokens getting attention right now, scored on momentum, real buyers and exit liquidity.</div>
     </div>
     <div class="status">
@@ -236,6 +247,7 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
   <div class="vtabs" role="tablist">
     <button type="button" class="vtab on" data-tab="coins" role="tab" aria-selected="true">Coins</button>
     <button type="button" class="vtab" data-tab="nar" role="tab" aria-selected="false">Narratives<b id="nar-n"></b></button>
+    <button type="button" class="vtab" data-tab="desk" role="tab" aria-selected="false">Desk<b id="desk-n"></b></button>
   </div>
   <div id="view-coins">
   <div class="controls">
@@ -431,8 +443,60 @@ input.wide{background:var(--panel2);border:1px solid var(--line);border-radius:6
     <p><b>On the Coins tab</b>, every coin is checked against these stories. <b>STORY</b> (green): it matches a story several accounts are posting about. <b>SWARM</b>: it's one of several coins on a theme with no posts yet. <b>SHILL STORY</b> (red): the only "story" is one account pushing it. <b>STORY?</b>: only one account, or only a common word (like "build" or "house") links the posts. <b>STORY FADING</b>: the story is slowing down. No match costs nothing, since most runners have no story. For now these are shown and logged in Track record but don't change the score, until the results show they actually help.</p>
   </details>
   </div>
+  <div id="view-desk" hidden>
+  <div class="deskhead">
+    <div><b>Trading Desk</b> <span class="foot">watch-only · nothing is ever bought for you</span></div>
+    <div id="desk-status" class="foot">Waiting for the first scan…</div>
+  </div>
+  <div class="roles">
+    <span><b>Spotter</b> Meme Radar score</span><span><b>Researcher</b> thesis + live quotes</span><span><b>Challenger</b> can veto</span><span><b>Risk</b> sizes it</span><span><b>Exit plan</b> stop / target / time</span><span><b>Recorder</b> paper log</span>
+  </div>
 
-  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks, your J7 feed for narratives. Research tool only, not financial advice. · Meme Radar v11 (Dec 3): always-on log, safety check on every coin</div>
+  <details class="settings" id="deskset">
+    <summary>Desk settings: size, limits and exits</summary>
+    <div class="setgrid">
+      <p>The desk looks at coins scoring at or above <b>Desk looks at score</b>, gets a real buy quote and a sell-back quote for your trade size from Jupiter, lets the Challenger veto it, sizes what's left, and writes an exit plan. You still buy in FOMO yourself. These settings travel in your settings link.</p>
+      <div class="crow">
+        <div class="ctl"><label for="d-min">Desk looks at score</label><input id="d-min" type="number" value="60" min="0" max="100"></div>
+        <div class="ctl"><label for="d-size">Trade size (SOL)</label><input id="d-size" type="number" value="0.5" step="0.1" min="0.01"></div>
+        <div class="ctl"><label for="d-impact">Max price impact %</label><input id="d-impact" type="number" value="3" step="0.5" min="0.1"></div>
+        <div class="ctl"><label for="d-rt">Max round-trip cost %</label><input id="d-rt" type="number" value="8" step="1" min="1"></div>
+        <div class="ctl"><label for="d-open">Max open plans</label><input id="d-open" type="number" value="3" min="1" max="20"></div>
+        <div class="ctl"><label for="d-loss">Daily loss limit (SOL)</label><input id="d-loss" type="number" value="1.5" step="0.1" min="0"></div>
+        <div class="ctl"><label for="d-stop">Stop loss %</label><input id="d-stop" type="number" value="25" step="5" min="5" max="90"></div>
+        <div class="ctl"><label for="d-tp">Take half at (x)</label><input id="d-tp" type="number" value="2" step="0.25" min="1.1"></div>
+        <div class="ctl"><label for="d-hold">Time stop (hours)</label><input id="d-hold" type="number" value="4" step="1" min="1" max="48"></div>
+        <div class="ctl"><label for="d-ttl">Plan expires (min)</label><input id="d-ttl" type="number" value="5" min="1" max="60"></div>
+      </div>
+    </div>
+  </details>
+
+  <h3 class="dsec">Ready plans <span class="foot" id="desk-nplans"></span></h3>
+  <div class="deskgrid" id="desk-plans"><div class="empty">No plans yet.</div></div>
+
+  <h3 class="dsec">Challenger vetoes <span class="foot">coins that scored high but got blocked, and why</span></h3>
+  <div id="desk-vetoes" class="vetolist"><div class="foot">None yet.</div></div>
+
+  <details class="settings" id="deskrec" open>
+    <summary>Paper record: how the desk's plans would have done</summary>
+    <div class="setgrid">
+      <p>Every plan is paper-traded at the price when it was made: half sold at the target, the rest at break-even, the stop, or the time stop. Vetoed coins are followed too, so you can see whether the Challenger is saving you money or blocking winners. Prices are checked every scan, so fast wicks between scans can be missed. This log is kept on this device only.</p>
+      <div class="clanbar"><button class="btn" id="b-deskcopy" type="button">Copy desk results for Claude</button><button class="btn" id="b-deskclear" type="button">Reset desk log</button><span id="desk-msg" class="foot"></span></div>
+      <div id="desk-stats"></div>
+      <div class="tablebox"><table class="desktable"><thead><tr><th class="l">When</th><th class="l">Coin</th><th class="l">State</th><th>Size</th><th>Entry</th><th>Now / exit</th><th>Paper P&amp;L</th><th class="l">Why</th></tr></thead><tbody id="desk-journal"><tr><td colspan="8" class="empty">Nothing logged yet.</td></tr></tbody></table></div>
+    </div>
+  </details>
+
+  <details class="help">
+    <summary>How the desk works</summary>
+    <p><b>Spotter</b>: any coin passing your Coins filters with a score at or above the desk level and not Dumping. <b>Researcher</b>: waits for the safety check, then writes why it might move (the strongest parts of its score) and what would prove it wrong, and gets a live Jupiter quote to buy your size and a second quote to sell it straight back. The gap between the two is your <b>round-trip cost</b>: fees plus price impact both ways, the price you pay just to get in and out.</p>
+    <p><b>Challenger</b> vetoes: any red safety flag (mint/freeze on, dev or whale bag, bundle, copycat, insiders), a transfer fee or other Token-2022 trap, no sell route, round-trip cost above your max, a shill-only story, or data older than 3 minutes. Warnings (thin pool, exit risk, late, paid boost, story fading, red clan) don't veto, but the Risk step cuts the size 25% for each.</p>
+    <p><b>Risk</b>: starts at your trade size, shrinks it until price impact is under your max, and blocks new plans once you hit max open plans or the daily paper loss limit. <b>Exit plan</b>: stop at your stop %, sell half at the target, move the rest to break-even, and get out at the time stop. A plan expires after a few minutes, then gets a fresh quote.</p>
+    <p><b>Recorder</b>: every plan and veto goes in the paper record. Give it a week before trusting the numbers. Research tool only, not financial advice.</p>
+  </details>
+  </div>
+
+  <div class="foot">Data: GeckoTerminal and DexScreener public APIs, RugCheck on demand, fomoapi.io for clan checks, your J7 feed for narratives. Research tool only, not financial advice. · Meme Radar v12 (Dec 11): watch-only Trading Desk, Jupiter quotes</div>
 </div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 <script>
@@ -897,7 +961,7 @@ let watch=new Set(store.get("watch",[]));
 let openAddr=null, sortKey="score", sortDir=-1, narrative=null, timer=null, scanning=false, sound=false, scanCount=0;
 const rcCache=new Map();
 
-const SETTINGS=["f-minliq","f-minmc","f-maxmc","f-alert","f-int","f-view","f-trade","f-clanmax","f-clann","f-clanmode","f-clanlook","f-clanrpm","f-roster","n-view","n-win","n-minv","n-src","n-alert","n-mute","n-host"];
+const SETTINGS=["f-minliq","f-minmc","f-maxmc","f-alert","f-int","f-view","f-trade","f-clanmax","f-clann","f-clanmode","f-clanlook","f-clanrpm","f-roster","n-view","n-win","n-minv","n-src","n-alert","n-mute","n-host","d-min","d-size","d-impact","d-rt","d-open","d-loss","d-stop","d-tp","d-hold","d-ttl"];
 SETTINGS.forEach(id=>{const v=store.get(id,null);if(v!=null)$(id).value=v;});
 /* one-time: older versions defaulted to paid clan lookups; switch every device to roster-only */
 if(!store.get("mig_roster1",null)){store.set("f-clanmode","roster");$("f-clanmode").value="roster";store.set("mig_roster1",1)}
@@ -1054,7 +1118,7 @@ async function scan(){
     getJSON(GT+"/new_pools?include=base_token&page=1")
   ]);
   ["t5","t1","new"].forEach((tag,i)=>{if(gt[i].status==="fulfilled")ingestGecko(gt[i].value,tag)});
-  const gtOk=gt.some(r=>r.status==="fulfilled");setStatus("st-gecko",gtOk,gtOk?"":String(gt[0].reason));
+  const gtOk=gt.some(r=>r.status==="fulfilled");if(gtOk)lastScanOk=Date.now();setStatus("st-gecko",gtOk,gtOk?"":String(gt[0].reason));
   const ds=await Promise.allSettled([
     getJSON(DS+"/token-profiles/latest/v1"),getJSON(DS+"/token-boosts/latest/v1"),getJSON(DS+"/token-boosts/top/v1"),getJSON(DS+"/community-takeovers/latest/v1")
   ]);
@@ -1079,6 +1143,7 @@ async function scan(){
   render();
   seen=new Set([...seen,...tokens.keys()].slice(-3000));store.set("seen",[...seen]);
   if(window.NR)NR.refresh(false);
+  deskTick();
 }
 
 /* ---------- alerts ---------- */
@@ -1475,7 +1540,7 @@ async function safetyRun(){
       .filter((t,i,a)=>a.indexOf(t)===i).slice(0,8);
     let changed=false;
     for(const t of want){safeRes.set(t.addr,await safetyCheck(t));changed=true;await sleep(400)}
-    if(changed){saveSafe();tokens.forEach(evaluate);alertCheck();try{trRecord()}catch(e){}render()}
+    if(changed){saveSafe();tokens.forEach(evaluate);alertCheck();try{trRecord()}catch(e){}render();deskTick()}
   }finally{safeBusy=false}
 }
 
@@ -1646,11 +1711,197 @@ $("b-notify").addEventListener("click",async()=>{
 });
 try{if(window.Notification&&Notification.permission==="granted"){$("b-notify").classList.add("on");$("b-notify").textContent="Desktop alerts on"}}catch(e){}
 function schedule(){clearInterval(timer);const s=num($("f-int").value);if(s>0)timer=setInterval(()=>{if(!document.hidden||sound)scan()},s*1000)}
+/* ---------- trading desk (watch-only: spot → research → challenge → size → exit plan → record) ---------- */
+const JUP="https://lite-api.jup.ag/swap/v1/quote",SOL_MINT="So11111111111111111111111111111111111111112";
+const DESK_KEYS=["d-min","d-size","d-impact","d-rt","d-open","d-loss","d-stop","d-tp","d-hold","d-ttl"];
+let desk=store.get("desk1",[]);let deskBusy=false,deskQ=new Map(),solUsd=store.get("solusd",0),solTs=0,deskNoQuote=false,lastScanOk=0;
+const DESK_MAX=3000,STALE_MS=3*6e4;
+function dset(){const g=(id,d)=>{const v=num(($(id)||{}).value);return v>0?v:d};
+  return {min:num($("d-min").value)||0,size:g("d-size",.5),imp:g("d-impact",3),rt:g("d-rt",8),open:g("d-open",3),loss:num($("d-loss").value),stop:g("d-stop",25)/100,tp:g("d-tp",2),hold:g("d-hold",4)*36e5,ttl:g("d-ttl",5)*6e4}}
+function deskSave(){if(desk.length>DESK_MAX)desk=desk.slice(-DESK_MAX);store.set("desk1",desk)}
+function dayStart(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+async function solPrice(){
+  if(solUsd&&Date.now()-solTs<6e5)return solUsd;
+  try{const j=await getJSON(DS+"/tokens/v1/solana/"+SOL_MINT);const p=(Array.isArray(j)?j:[]).filter(x=>x.baseToken&&x.baseToken.address===SOL_MINT&&/USD/.test((x.quoteToken||{}).symbol||"")).sort((a,b)=>num(b.liquidity&&b.liquidity.usd)-num(a.liquidity&&a.liquidity.usd))[0];
+    if(p&&num(p.priceUsd)>0){solUsd=num(p.priceUsd);solTs=Date.now();store.set("solusd",solUsd)}}catch(e){}
+  return solUsd;
+}
+/* researcher: live buy quote + immediate sell-back quote for the planned size */
+async function quotePair(addr,sol){
+  const lam=Math.max(1,Math.round(sol*1e9));
+  const q=(i,o,a)=>getJSON(JUP+"?inputMint="+i+"&outputMint="+o+"&amount="+a+"&slippageBps=500&restrictIntermediateTokens=true");
+  let buy;try{buy=await q(SOL_MINT,addr,lam)}catch(e){return {err:/^HTTP 4/.test(e.message)?"nobuy":"net"}}
+  if(!buy||!num(buy.outAmount))return {err:"nobuy"};
+  let sell;try{sell=await q(addr,SOL_MINT,buy.outAmount)}catch(e){return {err:/^HTTP 4/.test(e.message)?"nosell":"net"}}
+  if(!sell||!num(sell.outAmount))return {err:"nosell"};
+  const route=r=>[...new Set((r.routePlan||[]).map(x=>x.swapInfo&&x.swapInfo.label).filter(Boolean))].join(" → ");
+  return {sol,imp:num(buy.priceImpactPct)*100,impOut:num(sell.priceImpactPct)*100,rt:(1-num(sell.outAmount)/lam)*100,route:route(buy),routeOut:route(sell),ts:Date.now()};
+}
+/* fallback when Jupiter can't be reached: constant-product estimate from pool liquidity */
+function estQuote(t,sol){
+  if(!solUsd||!t.liq)return null;const usd=sol*solUsd,side=t.liq/2;const imp=usd/(side+usd)*100;
+  return {sol,imp,impOut:imp,rt:Math.min(99,imp*2+.6),route:"estimate from liquidity",routeOut:"",ts:Date.now(),est:1};
+}
+async function getQuote(t,sol,S){
+  const k=t.addr+"|"+sol.toFixed(3);const c=deskQ.get(k);if(c&&Date.now()-c.ts<S.ttl)return c;
+  let r=await quotePair(t.addr,sol);
+  if(r.err==="net"){deskNoQuote=true;r=estQuote(t,sol)||{err:"noquote"}}else deskNoQuote=false;
+  deskQ.set(k,Object.assign(r,{ts:Date.now()}));if(deskQ.size>200)deskQ.delete(deskQ.keys().next().value);
+  return r;
+}
+function thesisOf(t){
+  const say={Momentum:()=>"price "+pct(t.c1)+" in 1h, "+pct(t.c5)+" in 5m",Acceleration:()=>"volume "+(t.accel||0).toFixed(1)+"x its hourly average",
+    Participation:()=>(t.buyers||"–")+" unique buyers in 1h, buy/sell "+(t.bs||0).toFixed(2),Attention:()=>t.trendRank<99?"trending #"+t.trendRank+(t.cto?", community takeover":""):(t.cto?"community takeover":"DexScreener profile"),
+    Tradability:()=>"liquidity "+money(t.liq)+" ("+(t.mcap?(t.liq/t.mcap*100).toFixed(0):"–")+"% of mcap)"};
+  const top=(t.why||[]).filter(w=>w[2]>0&&w[1]>0&&say[w[0]]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,2).map(w=>say[w[0]]());
+  if(t.nv&&t.nv.dir==="f")top.push("on a live story: "+t.nv.label);
+  const cr=clanRes.get(t.addr);if(cr&&!cr.running&&!cr.err&&rate(cr).c==="g")top.push("a clan is holding near its entry");
+  return top.join("; ");
+}
+/* challenger: hard vetoes and warnings */
+function challenge(t,q){
+  const v=[],w=[];const sp=safetyPenalty(t);
+  if(!lastScanOk||Date.now()-lastScanOk>STALE_MS)v.push("Data is stale (last good scan over 3 min ago)");
+  sp.flags.filter(f=>f[1]==="r").forEach(f=>v.push(f[0]));
+  const rc=rcCache.get(t.addr);
+  if(rc){const fee=num(rc.transferFee&&rc.transferFee.pct);if(fee>0)v.push("Transfer fee "+fee+"%");
+    (rc.risks||[]).forEach(x=>{if(/transfer fee|permanent delegate|non.?transferable|transfer hook|default account state/i.test(x.name||""))v.push(x.name)})}
+  if(t.nv&&t.nv.dir==="a")v.push("Shill story: one account pushing it");
+  if(q&&q.err==="nobuy")v.push("No buy route on Jupiter");
+  if(q&&q.err==="nosell")v.push("No sell route: you couldn't get out");
+  if(q&&q.err==="noquote")w.push("No quote available");
+  sp.flags.filter(f=>f[1]==="w").forEach(f=>w.push(f[0]));
+  (t.flags||[]).forEach(f=>{if(["THIN","WASH","LATE","PAID","BABY"].includes(f[0])&&!w.includes(f[0])&&!v.includes(f[0]))(f[0]==="WASH"?v:w).push(f[0])});
+  if(t.nv&&t.nv.dir==="fd")w.push("Story fading");
+  const cr=clanRes.get(t.addr);if(cr&&!cr.running&&!cr.err&&rate(cr).c==="r")w.push("Clan already up 3x+");
+  if(t.c1>300)w.push("Already up "+pct(t.c1)+" this hour");
+  return {veto:[...new Set(v)],warn:[...new Set(w)]};
+}
+function openPlans(){return desk.filter(r=>r.st==="PLAN"&&!r.res)}
+function todayPnl(){const d0=dayStart();return desk.filter(r=>r.st==="PLAN"&&r.res&&r.done>=d0).reduce((s,r)=>s+num(r.pnlSol),0)}
+function lastRec(a){for(let i=desk.length-1;i>=0;i--)if(desk[i].a===a)return desk[i];return null}
+function deskStatus(msg){if($("desk-status"))$("desk-status").textContent=msg}
+async function deskTick(){
+  if(deskBusy)return;deskBusy=true;
+  try{
+    const S=dset();await solPrice();
+    const cands=passing().filter(t=>t.score>=S.min&&t.stage!=="Dumping"&&t.price>0).sort((a,b)=>b.score-a.score).slice(0,12);
+    let quoted=0,made=0;const blocked=[];
+    for(const t of cands){
+      const prev=lastRec(t.addr);
+      if(!t.safeChecked){continue}                                  // researcher waits for the safety check
+      const fresh=prev&&prev.st==="PLAN"&&!prev.res&&Date.now()-prev.tq<S.ttl;
+      if(fresh)continue;
+      if(prev&&prev.st==="VETO"&&!prev.res&&Date.now()-prev.t0<6*36e5&&Date.now()-prev.tq<S.ttl*3)continue;
+      if(quoted>=4)break;quoted++;
+      let size=S.size,q=await getQuote(t,size,S);
+      if(!q.err&&q.imp>S.imp){size=Math.max(.01,+(size*S.imp/q.imp*.9).toFixed(3));q=await getQuote(t,size,S)}
+      const ch=challenge(t,q);
+      if(!q.err&&q.rt>S.rt)ch.veto.push("Round trip costs "+q.rt.toFixed(1)+"% (max "+S.rt+"%)");
+      if(!q.err&&q.imp>S.imp*1.5)ch.veto.push("Too thin: even "+size+" SOL moves price "+q.imp.toFixed(1)+"%");
+      const cut=Math.max(.25,1-.25*ch.warn.length);const finalSize=+(size*cut).toFixed(3);
+      if(!ch.veto.length&&finalSize<.02)ch.veto.push("Size after risk cuts is under 0.02 SOL");
+      const base={a:t.addr,s:t.sym||"?",img:t.img||"",tq:Date.now(),sc:t.score,stg:t.stage,mc:t.mcap,lq:t.liq,warn:ch.warn,imp:q.err?null:+q.imp.toFixed(2),rt:q.err?null:+q.rt.toFixed(2),est:q.est?1:0,route:q.route||"",routeOut:q.routeOut||""};
+      if(prev&&prev.st==="PLAN"&&!prev.res){                         // re-quote an open plan; paper entry stays the same
+        Object.assign(prev,base,{v:(prev.v||1)+1,now:ch.veto.length?ch.veto:null,sz:prev.sz});continue}
+      if(ch.veto.length){
+        if(prev&&prev.st==="VETO"&&!prev.res){Object.assign(prev,base,{why:ch.veto});continue}
+        desk.push(Object.assign(base,{id:Date.now().toString(36)+t.addr.slice(0,4),v:1,t0:Date.now(),st:"VETO",p0:t.price,why:ch.veto,sz:+S.size,hi:t.price,lo:t.price,last:t.price}));continue}
+      const open=openPlans().length,pnl=todayPnl();
+      if(open>=S.open){blocked.push(t.sym+": max open plans ("+S.open+")");continue}
+      if(S.loss>0&&pnl<=-S.loss){blocked.push(t.sym+": daily loss limit hit ("+pnl.toFixed(2)+" SOL today)");continue}
+      if(prev&&prev.st==="VETO"&&!prev.res){prev.res="CLEARED";prev.done=Date.now()}
+      desk.push(Object.assign(base,{id:Date.now().toString(36)+t.addr.slice(0,4),v:1,t0:Date.now(),st:"PLAN",p0:t.price,sz:finalSize,cut:cut<1?Math.round((1-cut)*100):0,
+        thesis:thesisOf(t),stop:S.stop,tp:S.tp,hold:S.hold,why:[],hi:t.price,lo:t.price,last:t.price,took:0}));
+      made++;
+      const msg=(t.sym||"?")+": paper plan "+finalSize+" SOL · stop "+Math.round(S.stop*100)+"% · half at "+S.tp+"x";
+      toast("<b>Desk plan</b> "+esc(msg));beep();
+      try{if(window.Notification&&Notification.permission==="granted")new Notification("Meme Radar desk: "+(t.sym||"?"),{body:msg})}catch(e){}
+    }
+    await deskTrack(S);
+    deskSave();
+    const o=openPlans().length,p=todayPnl();
+    deskStatus((deskNoQuote?"Jupiter quotes unreachable, using liquidity estimates · ":"")+(blocked.length?"Risk blocked "+blocked[0]+" · ":"")+o+" open paper plan"+(o===1?"":"s")+" · today "+(p>=0?"+":"")+p.toFixed(3)+" SOL · checked "+new Date().toLocaleTimeString());
+    deskRender();
+  }catch(e){deskStatus("Desk error: "+e.message)}finally{deskBusy=false}
+}
+/* recorder: follow every open plan and veto, close them by the exit plan */
+async function deskTrack(S){
+  const live=desk.filter(r=>!r.res&&(r.st==="PLAN"||r.st==="VETO"));if(!live.length)return;
+  const px=new Map();const miss=[];
+  live.forEach(r=>{const t=tokens.get(r.a);if(t&&t.price>0)px.set(r.a,t.price);else miss.push(r.a)});
+  const uniq=[...new Set(miss)];
+  for(let i=0;i<uniq.length&&i<90;i+=30){try{const j=await getJSON(DS+"/tokens/v1/solana/"+uniq.slice(i,i+30).join(","));
+    (Array.isArray(j)?j:[]).forEach(p=>{const a=p.baseToken&&p.baseToken.address;if(!a||!num(p.priceUsd))return;const l=num(p.liquidity&&p.liquidity.usd);if(!px.has(a)||l>(px.get(a+"_l")||0)){px.set(a,num(p.priceUsd));px.set(a+"_l",l)}})}catch(e){}}
+  const now=Date.now();
+  live.forEach(r=>{
+    const p=px.get(r.a);const stop=r.stop||S.stop,tp=r.tp||S.tp,hold=r.hold||S.hold;
+    if(p>0){r.last=p;r.hi=Math.max(r.hi||p,p);r.lo=Math.min(r.lo||p,p);r.tl=now}
+    const ret=(r.last||r.p0)/r.p0;const cost=(r.rt!=null?r.rt:S.rt/2)/100;
+    const close=(res,g)=>{r.res=res;r.done=now;r.g=+(g-cost).toFixed(4);r.pnlSol=+(r.g*r.sz).toFixed(4)};
+    if(!r.half){
+      if(ret<=1-stop)close("STOP",Math.min(-stop,ret-1));
+      else if(ret>=tp){r.half=1;r.r1=.5*(tp-1);r.th=now}
+    }else if(ret<=1)close("TARGET+BREAKEVEN",r.r1);
+    if(!r.res&&now-r.t0>=hold)close(r.half?"TARGET+TIME":"TIME",r.half?r.r1+.5*(ret-1):Math.max(-stop,ret-1));
+    if(!r.res&&r.st==="PLAN"&&!r.exitWarn){const t=tokens.get(r.a);
+      if(t&&(t.stage==="Dumping"||t.danger)){r.exitWarn=now;toast("<b>Desk: get out of "+esc(r.s)+"?</b> "+(t.danger?"New red safety flag.":"It's dumping.")+" Exit plan says sell in FOMO.");beep()}}
+  });
+}
+function deskStats(rows){const n=rows.length;if(!n)return null;const win=rows.filter(r=>r.g>0).length,g=rows.reduce((s,r)=>s+r.g,0);
+  return {n,win:win/n*100,avg:g/n*100,sol:rows.reduce((s,r)=>s+num(r.pnlSol),0),tp:rows.filter(r=>/TARGET/.test(r.res)).length/n*100,stop:rows.filter(r=>r.res==="STOP").length/n*100}}
+function deskRender(){
+  if(!$("desk-plans"))return;const S=dset();const now=Date.now();
+  const ready=openPlans().filter(r=>now-r.tq<S.ttl*2).sort((a,b)=>b.tq-a.tq);
+  const nb=$("desk-n");if(nb)nb.textContent=ready.length?String(ready.length):"";
+  $("desk-nplans").textContent=openPlans().length+" open on paper";
+  $("desk-plans").innerHTML=ready.length?ready.map(r=>{
+    const tu=tradeUrl(r.a),ageQ=now-r.tq,exp=ageQ>S.ttl,ret=(r.last||r.p0)/r.p0-1;
+    const stat=(k,v,cl)=>'<div class="cstat"><span>'+k+'</span><span class="'+(cl||"")+'">'+v+"</span></div>";
+    return '<div class="card plan'+(exp?" muted":"")+'">'+
+      '<div class="chead"><div class="tok">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ph"></span>')+'<div><div class="sym">'+esc(r.s)+' <span class="foot">score '+r.sc+" · v"+(r.v||1)+'</span></div><div class="nm">'+(exp?"Quote expired, re-quoting next scan":"Quote "+Math.max(1,Math.round(ageQ/1000))+"s old")+"</div></div></div>"+
+      '<div class="bigscore" style="color:var(--accent)">'+r.sz+"<small>SOL</small></div></div>"+
+      (r.now?'<div class="vetonow">Challenger now says no: '+esc(r.now.join(", "))+"</div>":"")+
+      (r.exitWarn?'<div class="vetonow">Exit signal: sell this in FOMO.</div>':"")+
+      '<div class="thesis"><b>Why it might move:</b> '+esc(r.thesis||"–")+'<br><b>Wrong if:</b> buy/sell falls under 1.0 on a red 5m, or price drops '+Math.round(r.stop*100)+"% to "+fmtP(r.p0*(1-r.stop))+" per token.</div>"+
+      '<div class="cstats">'+stat("Impact in",r.imp!=null?r.imp.toFixed(2)+"%":"–")+stat("Round trip",r.rt!=null?r.rt.toFixed(1)+"%":"–",r.rt>S.rt*.75?"dn":"")+stat("Since plan",pct(ret*100),cls(ret))+
+        stat("Stop","−"+Math.round(r.stop*100)+"%")+stat("Sell half",r.tp+"x")+stat("Time stop",Math.round(r.hold/36e5)+"h")+"</div>"+
+      (r.warn&&r.warn.length?'<div class="flags" style="justify-content:flex-start;max-width:none">'+r.warn.map(x=>'<span class="flag w">'+esc(x)+"</span>").join("")+(r.cut?'<span class="foot">size cut '+r.cut+"%</span>":"")+"</div>":"")+
+      '<div class="foot">'+(r.est?"Estimated, no live quote":"Route: "+esc(r.route||"–"))+"</div>"+
+      '<div class="cacts"><button type="button" class="btn copy" data-copy="'+esc(r.a)+'">Copy address</button>'+(tu?'<a class="btn trade" href="'+esc(tu)+'" target="_blank" rel="noopener noreferrer">Buy in FOMO</a>':"")+
+      '<button type="button" class="btn'+(r.took?" on":"")+'" data-took="'+esc(r.id)+'">'+(r.took?"Took it ✓":"I took it")+"</button></div></div>"}).join(""):'<div class="empty">'+(openPlans().length?"Open plans are below in the paper record. No fresh plans right now.":"No plans yet. The desk waits for a coin at or above score "+S.min+" that passes the safety check and the Challenger.")+"</div>";
+  const vs=desk.filter(r=>r.st==="VETO"&&now-r.tq<36e5).sort((a,b)=>b.tq-a.tq).slice(0,12);
+  $("desk-vetoes").innerHTML=vs.length?vs.map(r=>'<div class="veto"><b>'+esc(r.s)+'</b> <span class="foot">score '+r.sc+'</span> <span class="vwhy">'+r.why.map(x=>'<span class="flag">'+esc(x)+"</span>").join(" ")+'</span><button type="button" class="icon copy" data-copy="'+esc(r.a)+'">Copy CA</button></div>').join(""):'<div class="foot">None in the last hour.</div>';
+  const plans=desk.filter(r=>r.st==="PLAN"&&r.res),vet=desk.filter(r=>r.st==="VETO"&&r.res&&r.res!=="CLEARED"),took=plans.filter(r=>r.took);
+  const line=(lbl,s,extra)=>s?'<div class="kv"><span>'+lbl+'</span><span>'+s.n+" closed · "+s.win.toFixed(0)+"% green · avg "+(s.avg>=0?"+":"")+s.avg.toFixed(1)+"% · hit target "+s.tp.toFixed(0)+"% · stopped "+s.stop.toFixed(0)+"%"+(extra?" · "+(s.sol>=0?"+":"")+s.sol.toFixed(3)+" SOL":"")+"</span></div>":'<div class="kv"><span>'+lbl+"</span><span>none closed yet</span></div>";
+  $("desk-stats").innerHTML='<div class="dcard">'+line("Desk plans (paper)",deskStats(plans),1)+line("Plans you took",deskStats(took),1)+line("Vetoed coins, if bought",deskStats(vet))+
+    '<div class="kv"><span>Open now</span><span>'+openPlans().length+" plans · "+desk.filter(r=>r.st==="VETO"&&!r.res).length+" vetoes being followed</span></div></div>";
+  const rows=desk.filter(r=>r.st==="PLAN"||(r.st==="VETO"&&r.res&&r.res!=="CLEARED")).slice(-40).reverse();
+  $("desk-journal").innerHTML=rows.length?rows.map(r=>{const g=r.res?r.g:((r.last||r.p0)/r.p0-1);
+    return "<tr><td class=\"l\">"+agoD(r.t0)+'</td><td class="l"><b>'+esc(r.s)+"</b>"+(r.took?' <span class="flag w">TOOK</span>':"")+'</td><td class="l">'+(r.st==="VETO"?"Vetoed → ":"")+(r.res||"OPEN"+(r.half?" (half sold)":""))+"</td><td>"+(r.sz||"–")+"</td><td>"+money(r.mc)+' mc</td><td class="'+(r.res?"":cls(g))+'">'+(r.res?"closed "+agoD(r.done):pct(((r.last||r.p0)/r.p0-1)*100))+'</td><td class="'+cls(g)+'">'+(r.res?(g>=0?"+":"")+(g*100).toFixed(1)+"%"+(r.st==="PLAN"?" · "+(r.pnlSol>=0?"+":"")+num(r.pnlSol).toFixed(3):""):"–")+'</td><td class="l foot">'+esc(r.st==="VETO"?r.why.join(", "):(r.thesis||""))+"</td></tr>"}).join(""):'<tr><td colspan="8" class="empty">Nothing logged yet.</td></tr>';
+}
+function fmtP(v){if(!v)return "–";return "$"+(v>=1?v.toFixed(2):v>=.01?v.toFixed(4):Number(v.toPrecision(3)).toString())}
+function agoD(t){const m=(Date.now()-t)/60000;if(m<1)return "now";if(m<60)return Math.round(m)+"m";if(m<2880)return Math.round(m/60)+"h";return Math.round(m/1440)+"d"}
+function deskExport(){
+  const S=dset(),plans=desk.filter(r=>r.st==="PLAN"&&r.res),vet=desk.filter(r=>r.st==="VETO"&&r.res&&r.res!=="CLEARED");
+  const f=(l,s)=>l+": "+(s?s.n+" closed, "+s.win.toFixed(0)+"% green, avg "+s.avg.toFixed(1)+"%, target "+s.tp.toFixed(0)+"%, stopped "+s.stop.toFixed(0)+"%, "+s.sol.toFixed(3)+" SOL":"none");
+  const head="Meme Radar desk results "+new Date().toISOString()+"\nSettings: score>="+S.min+", size "+S.size+" SOL, max impact "+S.imp+"%, max round trip "+S.rt+"%, stop "+S.stop*100+"%, half at "+S.tp+"x, time stop "+S.hold/36e5+"h\n"+f("Plans",deskStats(plans))+"\n"+f("Vetoed if bought",deskStats(vet))+"\n\n";
+  const cols=["t0","st","s","a","sc","stg","mc","lq","sz","imp","rt","est","res","g","pnlSol","took","why","warn"];
+  return head+cols.join(",")+"\n"+desk.slice(-400).map(r=>cols.map(c=>{let v=r[c];if(c==="t0")v=new Date(v).toISOString();if(Array.isArray(v))v=v.join(" | ");return '"'+String(v==null?"":v).replace(/"/g,"'")+'"'}).join(",")).join("\n");
+}
+DESK_KEYS.forEach(id=>$(id).addEventListener("change",()=>{store.set(id,$(id).value);deskQ.clear();deskRender()}));
+$("view-desk").addEventListener("click",e=>{
+  const c=e.target.closest("[data-copy]");if(c){e.stopPropagation();copyAddr(c,c.dataset.copy);return}
+  const k=e.target.closest("[data-took]");if(k){const r=desk.find(x=>x.id===k.dataset.took);if(r){r.took=r.took?0:1;deskSave();deskRender()}}
+});
+$("b-deskcopy").addEventListener("click",async()=>{const txt=deskExport();try{await navigator.clipboard.writeText(txt);$("desk-msg").textContent="Copied ✓"}catch(e){$("desk-msg").textContent="Copy didn't work; try again from a tap."}});
+$("b-deskclear").addEventListener("click",()=>{const b=$("b-deskclear");if(b.dataset.sure){desk=[];deskSave();deskRender();b.textContent="Reset desk log";delete b.dataset.sure}else{b.dataset.sure=1;b.textContent="Tap again to erase";setTimeout(()=>{delete b.dataset.sure;b.textContent="Reset desk log"},4000)}});
+deskRender();
 /* tabs */
-function showTab(tab){const nar=tab==="nar";$("view-coins").hidden=nar;$("view-nar").hidden=!nar;document.querySelectorAll(".vtab").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on))});store.set("tab",tab)}
+function showTab(tab){if(!["coins","nar","desk"].includes(tab))tab="coins";$("view-coins").hidden=tab!=="coins";$("view-nar").hidden=tab!=="nar";$("view-desk").hidden=tab!=="desk";if(tab==="desk")deskRender();document.querySelectorAll(".vtab").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on))});store.set("tab",tab)}
 document.querySelector(".vtabs").addEventListener("click",e=>{const b=e.target.closest(".vtab");if(b)showTab(b.dataset.tab)});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-gonar]");if(!g)return;e.stopPropagation();showTab("nar");if(window.NR)NR.open(g.dataset.gonar);window.scrollTo(0,0)});
-if(/^#nar/.test(location.hash)){showTab("nar");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}else if(store.get("tab","coins")==="nar")showTab("nar");
+if(/^#nar/.test(location.hash)){showTab("nar");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}else if(/^#desk/.test(location.hash)){showTab("desk");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}else if(store.get("tab","coins")!=="coins")showTab(store.get("tab","coins"));
 let narSig="";
 if(window.NR)NR.init({toast,beep,changed(){const s=applyNar();if(s!==narSig){narSig=s;try{trRecord()}catch(e){}render()}else renderChips()},watch(a,on){on?watch.add(a):watch.delete(a);render()}},()=>[...tokens.values()]);
 schedule();scan();

@@ -18,6 +18,7 @@ Rule: only change the score when a group has 30+ graded coins and a clear gap vs
 - v9: BUNDLE flag (6+ wallets holding near-identical bags), TOP10 % (ex-pools), EXIT RISK (top-10 bag vs. liquidity). Prompted by CATBOY, which FOMO flagged for insider holders.
 
 - v11: always-on GitHub scanner (every ~15 min, shared log on a data branch), safety check on every logged coin, no more unscored log entries, lighter grading (1h, every 6h, final at 24h).
+- v12: watch-only Trading Desk tab. Spotter (score) → Researcher (thesis + live Jupiter buy and sell-back quotes) → Challenger (vetoes) → Risk (size, max open plans, daily loss limit) → Exit plan (stop, half at target, time stop) → Recorder (paper P&L for plans and for vetoed coins). Nothing is ever executed.
 
 ## Candidate additions
 1. **Unique buyer growth**: buyers in the last 5m vs. the hourly average (new money arriving, not the same wallets cycling).
